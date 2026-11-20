@@ -2,6 +2,17 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="en">
 <context>
+    <name>aligndlg</name>
+    <message numerus="yes">
+        <location filename="../../zaxeditor/aligndlg.py"/>
+        <source>%n object(s) selected; the rectangles of the objects are aligned (as drawn).</source>
+        <translation>
+            <numerusform>%n object selected; the rectangles of the objects are aligned (as drawn).</numerusform>
+            <numerusform>%n objects selected; the rectangles of the objects are aligned (as drawn).</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>app</name>
     <message numerus="yes">
         <location filename="../../zaxeditor/app.py"/>
@@ -198,6 +209,14 @@ The file is saved anyway.</numerusform>
     </message>
     <message numerus="yes">
         <location filename="../../zaxeditor/apptools.py"/>
+        <source>Align %n object(s): {how}</source>
+        <translation>
+            <numerusform>Align %n object: {how}</numerusform>
+            <numerusform>Align %n objects: {how}</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../zaxeditor/apptools.py"/>
         <source>Replace %n object(s) by the clipboard</source>
         <translation>
             <numerusform>Replace %n object by the clipboard</numerusform>
@@ -210,6 +229,46 @@ The file is saved anyway.</numerusform>
         <translation>
             <numerusform>%n object replaced by the clipboard</numerusform>
             <numerusform>%n objects replaced by the clipboard</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>Replace %n object(s) by {model}</source>
+        <translation>
+            <numerusform>Replace %n object by {model}</numerusform>
+            <numerusform>Replace %n objects by {model}</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>%n object(s) replaced by {model}</source>
+        <translation>
+            <numerusform>%n object replaced by {model}</numerusform>
+            <numerusform>%n objects replaced by {model}</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>; %n of the same class: every field kept but Model, Cur Sequence, Current Frame and the Child List</source>
+        <translation>
+            <numerusform>; %n of the same class: every field kept but Model, Cur Sequence, Current Frame and the Child List</numerusform>
+            <numerusform>; %n of the same class: every field kept but Model, Cur Sequence, Current Frame and the Child List</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source> (%n with the start sequence: the model lacks the old one)</source>
+        <translation>
+            <numerusform> (%n with the start sequence: the model lacks the old one)</numerusform>
+            <numerusform> (%n with the start sequence: the model lacks the old one)</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>; %n of another class: the model&apos;s default object, kept: {fields}</source>
+        <translation>
+            <numerusform>; %n of another class: the model&apos;s default object, kept: {fields}</numerusform>
+            <numerusform>; %n of another class: the model&apos;s default object, kept: {fields}</numerusform>
         </translation>
     </message>
     <message numerus="yes">
