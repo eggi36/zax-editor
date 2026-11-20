@@ -2,7 +2,8 @@
 
 The panel (left, where the Ground panel sits): the set (the port's six sets and an own set of models chosen in the
 Models panel), the mode (Brush: hold the button; Area: drag a rectangle), radius, density, spacing, "Vary direction and
-frame", the buttons Add chosen model, Clear own set, Roll again, and the last result. Each stroke or fill is one undo
+frame", "Collision" (batch EDZ-2, the alternative the owner chose on 2026-11-20 as zax-redone batch ED-16: on, the parts
+keep their model's default Collideable; off, the default, Collideable=0 as the port's ED-14b), the buttons Add chosen model, Clear own set, Roll again, and the last result. Each stroke or fill is one undo
 step; Roll again (R) undoes the last one while it is still the last undo step and fills it again with the next random
 numbers. Keys while it is on: Shift+S brush or area, [ and ] the radius, R roll again, S or Esc off.
 """
@@ -54,6 +55,11 @@ class SprayPanel(QWidget):
         form.addRow(translate('spraytool', 'Spacing'), self.spacing)
         self.vary = QCheckBox(translate('spraytool', 'Vary direction and frame'))
         self.vary.setChecked(True)
+        self.collision = QCheckBox(translate('spraytool', 'Collision'))
+        self.collision.setToolTip(translate('spraytool', 'On: the sprayed parts keep the Collideable of their '
+                                                         'model\'s default object (the player and the AI walk around '
+                                                         'them; the way point map changes). Off: Collideable=0, '
+                                                         'static decoration that changes no way.'))
         row = QHBoxLayout()
         b_add = QPushButton(translate('spraytool', 'Add chosen model'))
         b_add.setToolTip(translate('spraytool', 'The model chosen in the Models panel joins the own set'))
@@ -68,14 +74,15 @@ class SprayPanel(QWidget):
         self.b_reroll.clicked.connect(self.reroll_clicked.emit)
         self.result = QLabel()
         self.result.setWordWrap(True)
-        hint = QLabel(translate('spraytool', 'Static decoration: the parts get Collideable=0 and no name.\nKept free: '
-                                             'way points, polygons, triggers, other parts.\nShift+S: brush or area, '
-                                             '[ and ]: radius,\nR: roll again, S or Esc: stop'))
+        hint = QLabel(translate('spraytool', 'Decoration without a name; without Collision Collideable=0.\nKept '
+                                             'free: way points, polygons, triggers, other parts.\nShift+S: brush or '
+                                             'area, [ and ]: radius,\nR: roll again, S or Esc: stop'))
         hint.setStyleSheet('color: gray')
         lay.addWidget(QLabel(translate('spraytool', 'Set')))
         lay.addWidget(self.sets)
         lay.addLayout(form)
         lay.addWidget(self.vary)
+        lay.addWidget(self.collision)
         lay.addLayout(row)
         lay.addWidget(self.b_reroll)
         lay.addWidget(self.result)
@@ -112,6 +119,17 @@ class SprayPanel(QWidget):
 
     def step_radius(self, d: int) -> None:
         self.radius.setCurrentIndex(max(0, min(self.radius.count() - 1, self.radius.currentIndex() + d)))
+
+
+def with_default_collision(node, default) -> None:
+    """The spray template's Collideable as the model's default object has it (``spray.template`` writes 0): its value,
+    or no line when the default object has none (the class's own default then, as for an object placed from the
+    Models panel)."""
+    v = default.get('Collideable')
+    if v is not None:
+        node.set('Collideable', v)
+    else:
+        node.children[:] = [c for c in node.children if getattr(c, 'key', None) != 'Collideable']
 
 
 class SprayTool:
@@ -178,11 +196,15 @@ class SprayTool:
         return res
 
     def _template(self, model: str):
-        key = (model, self.panel.vary.isChecked())
+        collide = self.panel.collision.isChecked()
+        key = (model, self.panel.vary.isChecked(), collide)
         if key not in self._templates:
             w = self.win
             md = w.assets.model(model) if w.assets is not None else None
-            self._templates[key] = spray.template(w.catalog, model, md, self.panel.vary.isChecked())
+            t = spray.template(w.catalog, model, md, self.panel.vary.isChecked())
+            if t is not None and collide:
+                with_default_collision(t[0], w.catalog.make_node(model))
+            self._templates[key] = t
         return self._templates[key]
 
     def _begin(self):
@@ -304,7 +326,9 @@ class SprayTool:
         key = (id(w.level), w.undo.index())
         cmd = AddPartsCommand(w.level, nodes, w._parts_changed, text)
         w.undo.push(cmd)
-        if self._way is not None and self._way[:2] == key:       # no collision added: the way point map stays
+        if self._way is not None and self._way[:2] == key and not any(n.get('Collideable', '1') != '0'
+                                                                       for n in nodes):
+            # no collision added: the way point map stays
             self._way = (id(w.level), w.undo.index(), self._way[2])
         self.last = (kind, data, cmd)
         rej = sv.rejected

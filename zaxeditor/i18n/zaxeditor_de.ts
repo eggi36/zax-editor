@@ -2,6 +2,102 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="de">
 <context>
+    <name>aligndlg</name>
+    <message>
+        <location filename="../../zaxeditor/aligndlg.py"/>
+        <source>Align</source>
+        <translation>Ausrichten</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../zaxeditor/aligndlg.py"/>
+        <source>%n object(s) selected; the rectangles of the objects are aligned (as drawn).</source>
+        <translation>
+            <numerusform>%n Objekt ausgewählt; ausgerichtet werden die Rechtecke der Objekte (wie gezeichnet).</numerusform>
+            <numerusform>%n Objekte ausgewählt; ausgerichtet werden die Rechtecke der Objekte (wie gezeichnet).</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/aligndlg.py"/>
+        <source>Row or column on the last picked object (the axis the objects spread less on; their positions)</source>
+        <translation>Reihe oder Spalte am zuletzt gewählten Objekt (die Achse, auf der die Objekte weniger streuen; ihre Positionen)</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/aligndlg.py"/>
+        <source>Edges and middles</source>
+        <translation>Kanten und Mitten</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/aligndlg.py"/>
+        <source>Horizontally</source>
+        <translation>Waagerecht</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/aligndlg.py"/>
+        <source>Vertically</source>
+        <translation>Senkrecht</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/aligndlg.py"/>
+        <source>Left edges</source>
+        <translation>Linke Kanten</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/aligndlg.py"/>
+        <source>Top edges</source>
+        <translation>Obere Kanten</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/aligndlg.py"/>
+        <source>Centres</source>
+        <translation>Mitten (waagerecht)</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/aligndlg.py"/>
+        <source>Middles</source>
+        <translation>Mitten (senkrecht)</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/aligndlg.py"/>
+        <source>Right edges</source>
+        <translation>Rechte Kanten</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/aligndlg.py"/>
+        <source>Bottom edges</source>
+        <translation>Untere Kanten</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/aligndlg.py"/>
+        <source>Distribute evenly</source>
+        <translation>Gleichmäßig verteilen</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/aligndlg.py"/>
+        <source>Relative to</source>
+        <translation>Bezogen auf</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/aligndlg.py"/>
+        <source>the last picked object (it stays)</source>
+        <translation>das zuletzt gewählte Objekt (es bleibt stehen)</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/aligndlg.py"/>
+        <source>the bounds of the selection</source>
+        <translation>die Grenzen der Auswahl</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/aligndlg.py"/>
+        <source>Distributing keeps the outermost two objects where they are.</source>
+        <translation>Beim Verteilen bleiben die beiden äußersten Objekte, wo sie sind.</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/aligndlg.py"/>
+        <source>The aligned line on the snap grid ({size} pixels; Edit → Snap grid)</source>
+        <translation>Die Ausrichtungslinie auf das Einrastraster ({size} Pixel; Bearbeiten → Einrastraster)</translation>
+    </message>
+</context>
+<context>
     <name>app</name>
     <message>
         <location filename="../../zaxeditor/app.py"/>
@@ -1412,6 +1508,46 @@ Trotzdem löschen?</translation>
     <name>apptools</name>
     <message>
         <location filename="../../zaxeditor/apptools.py"/>
+        <source>left edges</source>
+        <translation>linke Kanten</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>centres</source>
+        <translation>Mitten waagerecht</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>right edges</source>
+        <translation>rechte Kanten</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>top edges</source>
+        <translation>obere Kanten</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>middles</source>
+        <translation>Mitten senkrecht</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>bottom edges</source>
+        <translation>untere Kanten</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>distributed horizontally</source>
+        <translation>waagerecht verteilt</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>distributed vertically</source>
+        <translation>senkrecht verteilt</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/apptools.py"/>
         <source>Spray can</source>
         <translation>Sprühdose</translation>
     </message>
@@ -1442,8 +1578,8 @@ Trotzdem löschen?</translation>
     </message>
     <message>
         <location filename="../../zaxeditor/apptools.py"/>
-        <source>Align (row or column on the last picked object)</source>
-        <translation>Ausrichten (Reihe oder Spalte am zuletzt gewählten Objekt)</translation>
+        <source>Align …</source>
+        <translation>Ausrichten …</translation>
     </message>
     <message>
         <location filename="../../zaxeditor/apptools.py"/>
@@ -1464,6 +1600,11 @@ Trotzdem löschen?</translation>
         <location filename="../../zaxeditor/apptools.py"/>
         <source>Next grid size</source>
         <translation>Nächste Rastergröße</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>Replace selection by the chosen model (Models panel)</source>
+        <translation>Auswahl durch das gewählte Modell ersetzen (Leiste Modelle)</translation>
     </message>
     <message>
         <location filename="../../zaxeditor/apptools.py"/>
@@ -1610,6 +1751,24 @@ Trotzdem löschen?</translation>
     </message>
     <message>
         <location filename="../../zaxeditor/apptools.py"/>
+        <source>Distribute: select three objects or more</source>
+        <translation>Verteilen: drei oder mehr Objekte auswählen</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>Align %n object(s): {how}</source>
+        <translation>
+            <numerusform>%n Objekt ausrichten: {how}</numerusform>
+            <numerusform>%n Objekte ausrichten: {how}</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>Align: the objects are aligned already</source>
+        <translation>Ausrichten: die Objekte sind schon ausgerichtet</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/apptools.py"/>
         <source>The clipboard holds no objects (Ctrl+C copies)</source>
         <translation>Die Zwischenablage enthält keine Objekte (Strg+C kopiert)</translation>
     </message>
@@ -1632,6 +1791,51 @@ Trotzdem löschen?</translation>
         <translation>
             <numerusform>%n Objekt durch die Zwischenablage ersetzt</numerusform>
             <numerusform>%n Objekte durch die Zwischenablage ersetzt</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>Select the objects to replace first (objects with a model)</source>
+        <translation>Zuerst die zu ersetzenden Objekte auswählen (Objekte mit Modell)</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>Replace %n object(s) by {model}</source>
+        <translation>
+            <numerusform>%n Objekt durch {model} ersetzen</numerusform>
+            <numerusform>%n Objekte durch {model} ersetzen</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>%n object(s) replaced by {model}</source>
+        <translation>
+            <numerusform>%n Objekt durch {model} ersetzt</numerusform>
+            <numerusform>%n Objekte durch {model} ersetzt</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>; %n of the same class: every field kept but Model, Cur Sequence, Current Frame and the Child List</source>
+        <translation>
+            <numerusform>; %n derselben Klasse: alle Felder behalten außer Model, Cur Sequence, Current Frame und der Child List</numerusform>
+            <numerusform>; %n derselben Klasse: alle Felder behalten außer Model, Cur Sequence, Current Frame und der Child List</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source> (%n with the start sequence: the model lacks the old one)</source>
+        <translation>
+            <numerusform> (%n mit der Startsequenz: dem Modell fehlt die alte)</numerusform>
+            <numerusform> (%n mit der Startsequenz: dem Modell fehlt die alte)</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>; %n of another class: the model&apos;s default object, kept: {fields}</source>
+        <translation>
+            <numerusform>; %n anderer Klasse: das Standardobjekt des Modells, behalten: {fields}</numerusform>
+            <numerusform>; %n anderer Klasse: das Standardobjekt des Modells, behalten: {fields}</numerusform>
         </translation>
     </message>
     <message>
@@ -12724,6 +12928,16 @@ zu wechseln. Die genannten Namen sind Objekte jenes Levels.</translation>
     </message>
     <message>
         <location filename="../../zaxeditor/spraytool.py"/>
+        <source>Collision</source>
+        <translation>Kollision</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/spraytool.py"/>
+        <source>On: the sprayed parts keep the Collideable of their model&apos;s default object (the player and the AI walk around them; the way point map changes). Off: Collideable=0, static decoration that changes no way.</source>
+        <translation>An: die gesprühten Objekte behalten das Collideable des Standardobjekts ihres Modells (Spieler und KI gehen um sie herum; die Wegpunktkarte ändert sich). Aus: Collideable=0, statische Dekoration, die keinen Weg ändert.</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/spraytool.py"/>
         <source>Add chosen model</source>
         <translation>Gewähltes Modell hinzufügen</translation>
     </message>
@@ -12749,11 +12963,11 @@ zu wechseln. Die genannten Namen sind Objekte jenes Levels.</translation>
     </message>
     <message>
         <location filename="../../zaxeditor/spraytool.py"/>
-        <source>Static decoration: the parts get Collideable=0 and no name.
+        <source>Decoration without a name; without Collision Collideable=0.
 Kept free: way points, polygons, triggers, other parts.
 Shift+S: brush or area, [ and ]: radius,
 R: roll again, S or Esc: stop</source>
-        <translation>Statische Dekoration: die Objekte bekommen Collideable=0 und keinen Namen.
+        <translation>Dekoration ohne Namen; ohne Kollision Collideable=0.
 Frei bleiben: Wegpunkte, Polygone, Auslöser, andere Objekte.
 Umschalt+S: Pinsel oder Fläche, [ und ]: Radius,
 R: neu würfeln, S oder Esc: aufhören</translation>

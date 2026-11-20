@@ -164,3 +164,127 @@ def volumes(part: LevelPart) -> list[Volume]:
                 out += _radii(c, x, y, c.value)
     return out
 
+
+
+# --- Align with options (batch EDZ-2, the owner's "die Alternative" of 2026-11-20) -----------------------------------
+
+ALIGN_MODES = ('row_column', 'left', 'hcentre', 'right', 'top', 'vcentre', 'bottom', 'hdistribute', 'vdistribute')
+REF_LAST, REF_BOUNDS = 'last', 'bounds'
+
+
+def align_offsets(rects: list[tuple[int, int, int, int]], mode: str, ref: str = REF_LAST, last: int = -1,
+                  grid: int = 0) -> list[tuple[int, int]]:
+    """The whole-pixel move of each rectangle (x0, y0, x1, y1; the parts' rectangles, ``scene.part_rect``):
+
+    - left / hcentre / right: every rectangle's left edge, middle or right edge on the reference's; top / vcentre /
+      bottom the same vertically. The reference: the last picked part's rectangle (``last``, its index; it stays) or
+      the selection's bounds (REF_BOUNDS).
+    - hdistribute / vdistribute: the middles spread evenly between the outermost two (they stay), in the order of the
+      middles (the reference does not matter).
+    - ``grid`` > 0: the reference line (each middle when distributing) rounded to the grid first (``snap``), so the
+      aligned edges lie on it; the moves keep the alignment.
+    'row_column' is EDZ-1's automatic Align on positions (``align_moves``), not here."""
+    if not rects:
+        return []
+    horiz = mode in ('left', 'hcentre', 'right', 'hdistribute')
+    lo, hi = (0, 2) if horiz else (1, 3)
+
+    def coord(r, kind):
+        return r[lo] if kind == 'min' else r[hi] if kind == 'max' else (r[lo] + r[hi]) / 2
+    out = [(0, 0)] * len(rects)
+    if mode in ('hdistribute', 'vdistribute'):
+        order = sorted(range(len(rects)), key=lambda i: (coord(rects[i], 'mid'), i))
+        if len(order) < 3:
+            return out
+        a, b = coord(rects[order[0]], 'mid'), coord(rects[order[-1]], 'mid')
+        for k, i in enumerate(order[1:-1], 1):
+            t = a + (b - a) * k / (len(order) - 1)
+            if grid:
+                t = snap(t, grid)
+            d = int(round(t - coord(rects[i], 'mid')))
+            out[i] = (d, 0) if horiz else (0, d)
+        return out
+    kind = {'left': 'min', 'top': 'min', 'right': 'max', 'bottom': 'max'}.get(mode, 'mid')
+    if ref == REF_BOUNDS:
+        box = (min(r[0] for r in rects), min(r[1] for r in rects), max(r[2] for r in rects),
+               max(r[3] for r in rects))
+        line = coord(box, kind)
+    else:
+        line = coord(rects[last], kind)
+    if grid:
+        line = snap(line, grid)
+    for i, r in enumerate(rects):
+        d = int(round(line - coord(r, kind)))
+        out[i] = (d, 0) if horiz else (0, d)
+    return out
+
+
+# --- Replace by a model (batch EDZ-2) -------------------------------------------------------------------------------
+
+MODEL_BOUND = ('Model', 'Cur Sequence', 'Current Frame', 'Child List')   # what the new model brings (same class)
+CARRIED = ('Name', 'Position X', 'Position Y', 'Home Pos X', 'Home Pos Y', 'Movement Angle')   # another class
+
+
+@dataclass
+class Replacement:
+    node: tf.Node
+    same_class: bool
+    kept: list[str]          # the old part's fields the new one keeps (same class: every field but MODEL_BOUND's)
+    sequence: str | None     # the start sequence, when the new model lacks the old Cur Sequence
+
+
+def replace_by_model(catalog, part: LevelPart, model: str) -> Replacement | None:
+    """The part made anew with ``model`` (the model browser's choice), as the in-game editor's alternative Replace:
+
+    - the new model's default object (``catalog.make_node``) is of the part's class: the part itself with the new
+      Model, its Cur Sequence when the new model has it (else the new model's start sequence, ``children.model_edits``
+      as zax-editor's Replace model of a child), Current Frame and the Child List from the new model's default object
+      (a frame or an upper body of the old model would not fit); every other field kept (name, position, AIs,
+      scripts, Collideable ...).
+    - another class: the new model's default object with the old Name, Position X/Y, Home Pos X/Y (the old one's,
+      else the position) and Movement Angle (where the new object has the field); the old fields of the other class
+      are not carried (a rock's Hit Points on a monster would not fit).
+    None for a part without a model (a polygon) or an unknown model."""
+    from zaxtools import children
+    import copy
+    if catalog is None or model not in catalog.models or part.model is None or part.position is None:
+        return None
+    default = copy.deepcopy(catalog.make_node(model))
+    old = part.node
+    if default.value == old.value:
+        node = copy.deepcopy(old)
+        p = LevelPart(node)
+        seq = None
+        for (_e, v), key in zip(children.model_edits(catalog, p, model), ('Model', 'Cur Sequence')):
+            if key == 'Cur Sequence':
+                seq = v
+            node.set(key, v)
+        if node.item('Current Frame') is not None:
+            node.set('Current Frame', default.get('Current Frame') or '0')
+        new_kids = default.block('Child List')
+        at = next((i for i, c in enumerate(node.children) if isinstance(c, tf.Node) and c.key == 'Child List'), None)
+        if at is not None:
+            if new_kids is not None:
+                node.children[at] = copy.deepcopy(new_kids)
+            else:
+                del node.children[at]
+        elif new_kids is not None:
+            node.children.append(copy.deepcopy(new_kids))
+        kept = list(dict.fromkeys(k for k in (getattr(c, 'key', None) for c in old.children)
+                                  if k and k not in MODEL_BOUND))
+        return Replacement(node, True, kept, seq)
+    kept = []
+    for k in CARRIED:
+        if default.item(k) is None:
+            continue
+        v = old.get(k)
+        if v is None and k.startswith('Home Pos'):
+            v = old.get('Position ' + k[-1])
+        if v is None:
+            continue
+        default.set(k, v)
+        kept.append(k)
+    if old.get('Name') and default.item('Name') is None:
+        default.children.insert(0, tf.Entry('Name', old.get('Name')))
+        kept.insert(0, 'Name')
+    return Replacement(default, False, kept, None)

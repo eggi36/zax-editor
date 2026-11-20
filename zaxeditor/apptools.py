@@ -1,6 +1,8 @@
 """The main window's share of the in-game editor's tools (zax-redone batches ED-7, ED-8, ED-14a, ED-14b, ED-15; batch
 EDZ-1 of zax-editor): Select Same Name, Select Next/All Touching, Hide Selection, Snap To, Align, Replace, Paste Path,
-Item Counter, Volumes, Pull Ground, the spray can and the Scrap Book. A mixin of ``MainWindow`` (``zaxeditor.app``); the
+Item Counter, Volumes, Pull Ground, the spray can and the Scrap Book; batch EDZ-2 (the alternatives the owner chose on
+2026-11-20, as zax-redone batch ED-16): Align with a dialog of options, Replace by the model browser's model, the spray
+can's Collision check box. A mixin of ``MainWindow`` (``zaxeditor.app``); the
 rules without Qt are in ``edittools``, ``spray``, ``scrapfile`` and ``groundedit``.
 """
 from __future__ import annotations
@@ -14,8 +16,8 @@ from PySide6.QtWidgets import QDialog, QDialogButtonBox, QDockWidget, QTreeWidge
 from zaxtools.level import LevelPart
 from zaxtools.links import LinkIndex
 
-from . import edittools, msgbox, polyedit, scrapbook, scrapfile
-from .i18n import translate
+from . import aligndlg, edittools, msgbox, polyedit, scrapbook, scrapfile
+from .i18n import QT_TRANSLATE_NOOP, translate
 from .overlays import VolumeOverlay
 from .parts import AddPartsCommand, RemovePartsCommand, anchor
 from .scene import ChildItem, LowLayerItem, PartItem, PieceItem, PolyItem
@@ -45,6 +47,44 @@ class ShiftPartsCommand(QUndoCommand):
         self._shift(-1)
 
 
+class ReplacePartsCommand(QUndoCommand):
+    """Put new nodes in the place of parts of the Tree List (each at its index), one undo step; ``on_change(added,
+    removed)`` updates the view."""
+
+    def __init__(self, level, pairs: list[tuple[LevelPart, object]], on_change, text: str):
+        super().__init__(text)
+        self.level, self.on_change = level, on_change
+        self.pairs = [(p.node, n) for p, n in pairs]
+
+    def _swap(self, frm: int) -> None:
+        ch = self.level.tree_list.children
+        gone, came = [], []
+        for pair in self.pairs:
+            old, new = pair[frm], pair[1 - frm]
+            i = next(k for k, c in enumerate(ch) if c is old)
+            ch[i] = new
+            gone.append(LevelPart(old))
+            came.append(LevelPart(new))
+        self.on_change(came, gone)
+
+    def redo(self):
+        self._swap(0)
+
+    def undo(self):
+        self._swap(1)
+
+
+ALIGN_TEXTS = {'left': QT_TRANSLATE_NOOP('apptools', 'left edges'),
+               'hcentre': QT_TRANSLATE_NOOP('apptools', 'centres'),
+               'right': QT_TRANSLATE_NOOP('apptools', 'right edges'),
+               'top': QT_TRANSLATE_NOOP('apptools', 'top edges'),
+               'vcentre': QT_TRANSLATE_NOOP('apptools', 'middles'),
+               'bottom': QT_TRANSLATE_NOOP('apptools', 'bottom edges'),
+               'hdistribute': QT_TRANSLATE_NOOP('apptools', 'distributed horizontally'),
+               'vdistribute': QT_TRANSLATE_NOOP('apptools', 'distributed vertically')}
+SPRAY_COLLISION = 'spray_collision'      # the spray can's Collision check box (default off: static decoration)
+
+
 class ToolsMixin:
     """Needs the main window's scene, level, undo stack, catalogue, assets, settings, panels and status bar."""
 
@@ -65,6 +105,8 @@ class ToolsMixin:
         self.scrap_panel.rename_requested.connect(self.rename_scrap)
         self.scrap_panel.delete_requested.connect(self.delete_scrap)
         self.spray_panel.add_own_clicked.connect(self._spray_add_own)
+        self.spray_panel.collision.setChecked(self.settings.value(SPRAY_COLLISION, False, type=bool))
+        self.spray_panel.collision.toggled.connect(lambda on: self.settings.setValue(SPRAY_COLLISION, on))
         self.spray_tool = SprayTool(self.spray_panel, self)
         self.volume_overlay = VolumeOverlay()
         self._sel_order: list[int] = []        # the selected nodes in the order they were picked (the last: the anchor)
@@ -80,7 +122,7 @@ class ToolsMixin:
         act(m, translate('apptools', 'Select all touching'), self.select_all_touching, 'Shift+Q')
         act(m, translate('apptools', 'Hide selection (nothing selected: show all again)'), self.hide_selection, 'H')
         m.addSeparator()
-        act(m, translate('apptools', 'Align (row or column on the last picked object)'), self.align_selection)
+        act(m, translate('apptools', 'Align …'), lambda: self.align_selection())
         self.snap_action = act(m, translate('apptools', 'Snap to grid when moving'), self._set_snap, 'J',
                                checkable=True, checked=self.settings.value('snap', False, type=bool))
         sm = m.addMenu(translate('apptools', 'Snap grid'))
@@ -98,6 +140,8 @@ class ToolsMixin:
             self.snap_size_actions[s] = a
         act(sm, translate('apptools', 'Next grid size'), self.next_snap_size, 'Shift+J')
         m.addSeparator()
+        act(m, translate('apptools', 'Replace selection by the chosen model (Models panel)'),
+            lambda: self.replace_by_model())
         act(m, translate('apptools', 'Replace selection by the clipboard'), self.replace_by_clipboard)
         act(m, translate('apptools', 'Paste the clipboard at every point of the polygon'), self.paste_path)
         act(m, translate('apptools', 'Add selection to the Scrap Book …'), self.add_to_scrapbook, 'Ctrl+Shift+B')
@@ -325,20 +369,41 @@ class ToolsMixin:
         for i in items:
             i.setPos(i.model_pos() + QPointF(fx, fy))
 
-    def align_selection(self) -> None:
+    def align_selection(self, choice: tuple[str, str, bool] | None = None) -> bool:
+        """Edit → Align …: the dialog (``aligndlg``), then one undo step. ``choice`` (mode, reference, snap) skips the
+        dialog. True when something moved."""
         parts = [p for p in self._selected_roots() if edittools.anchor_point(p) is not None]
         if len(parts) < 2:
             self.statusBar().showMessage(translate('apptools', 'Align: select two objects or more'), 4000)
-            return
+            return False
+        if choice is None:
+            dlg = aligndlg.AlignDialog(self, self.settings, self._snap_size, len(parts))
+            if dlg.exec() != QDialog.Accepted:
+                return False
+            choice = dlg.choice()
+        mode, ref, snap = choice
         a = self._last_picked(parts)
-        row, moves = edittools.align_moves([edittools.anchor_point(p) for p in parts], edittools.anchor_point(a))
+        if mode == 'row_column':
+            row, moves = edittools.align_moves([edittools.anchor_point(p) for p in parts], edittools.anchor_point(a))
+            text = (translate('apptools', 'Align %n object(s) in a row', None, len(parts)) if row else
+                    translate('apptools', 'Align %n object(s) in a column', None, len(parts)))
+        else:
+            parts = [p for p in parts if self.scene.part_rect(p) is not None]
+            if mode in ('hdistribute', 'vdistribute') and len(parts) < 3:
+                self.statusBar().showMessage(translate('apptools', 'Distribute: select three objects or more'), 4000)
+                return False
+            rects = [self.scene.part_rect(p) for p in parts]
+            last = parts.index(a) if a in parts else len(parts) - 1
+            moves = edittools.align_offsets(rects, mode, ref, last, self._snap_size if snap else 0)
+            text = translate('apptools', 'Align %n object(s): {how}', None, len(parts)).format(
+                how=translate('apptools', ALIGN_TEXTS[mode]))
         todo = [(p, dx, dy) for p, (dx, dy) in zip(parts, moves) if dx or dy]
         if not todo:
-            return
-        text = (translate('apptools', 'Align %n object(s) in a row', None, len(parts)) if row else
-                translate('apptools', 'Align %n object(s) in a column', None, len(parts)))
+            self.statusBar().showMessage(translate('apptools', 'Align: the objects are aligned already'), 4000)
+            return False
         self.undo.push(ShiftPartsCommand(self.scene, todo, text, self._show_selection))
         self.statusBar().showMessage(text, 4000)
+        return True
 
     # --- the clipboard --------------------------------------------------------------------------------------------
     def _clip_nodes(self) -> list | None:
@@ -371,6 +436,45 @@ class ToolsMixin:
         self.undo.endMacro()
         self.statusBar().showMessage(translate('apptools', '%n object(s) replaced by the clipboard', None,
                                                len(parts)), 5000)
+
+    def replace_by_model(self, model: str | None = None) -> bool:
+        """Every selected object made anew with the model chosen in the Models panel (``edittools.replace_by_model``:
+        the same class keeps every field but the model's own; another class gets the new model's default object with
+        the old name, position and direction), each in its place in the Tree List, one undo step. The status bar says
+        what was kept. True when something was replaced."""
+        model = model or self.models.current_model()
+        parts = [p for p in self._selected_roots() if p.model is not None and p.position is not None]
+        if self.catalog is None or not model:
+            self.show_panel(self.models_dock)
+            self.statusBar().showMessage(translate('apptools', 'Choose a model in the Models panel first'), 4000)
+            return False
+        if not parts:
+            self.statusBar().showMessage(translate('apptools', 'Select the objects to replace first (objects with a '
+                                                               'model)'), 4000)
+            return False
+        done = [(p, edittools.replace_by_model(self.catalog, p, model)) for p in parts]
+        done = [(p, r) for p, r in done if r is not None]
+        if not done:
+            return False
+        same = sum(1 for _p, r in done if r.same_class)
+        seqs = sum(1 for _p, r in done if r.sequence)
+        short = model.rsplit('/', 1)[-1]
+        self.undo.push(ReplacePartsCommand(self.level, [(p, r.node) for p, r in done], self._parts_changed,
+                                           translate('apptools', 'Replace %n object(s) by {model}', None,
+                                                     len(done)).format(model=short)))
+        other = [r for _p, r in done if not r.same_class]
+        msg = translate('apptools', '%n object(s) replaced by {model}', None, len(done)).format(model=short)
+        if same:
+            msg += translate('apptools', '; %n of the same class: every field kept but Model, Cur Sequence, '
+                                         'Current Frame and the Child List', None, same)
+            if seqs:
+                msg += translate('apptools', ' (%n with the start sequence: the model lacks the old one)', None, seqs)
+        if other:
+            kept = sorted({k for r in other for k in r.kept}, key=edittools.CARRIED.index)
+            msg += translate('apptools', '; %n of another class: the model\'s default object, kept: {fields}', None,
+                             len(other)).format(fields=', '.join(kept) or '–')
+        self.statusBar().showMessage(msg, 10000)
+        return True
 
     def paste_path(self) -> None:
         """The clipboard pasted with its reference point at every point of the selected polygon, one undo step."""

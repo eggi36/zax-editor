@@ -1,5 +1,6 @@
 """Self-test of the tools ported from the port's in-game editor (batch EDZ-1: zaxeditor/scrapfile.py, scrapbook.py,
-spray.py, spraytool.py, edittools.py, apptools.py, groundedit.pull), offscreen, no window on the screen.
+spray.py, spraytool.py, edittools.py, apptools.py, groundedit.pull; batch EDZ-2: aligndlg.py, Align's options,
+Replace by a model, the spray can's Collision), offscreen, no window on the screen.
 
     python tools/selftest_edit_tools.py [--data <Data.dat>] [--compare ENTRY.txt ...] [--read DIR ...]
                                         [--keep DIR] [--shots DIR]
@@ -185,6 +186,75 @@ def test_rules():
                                        'Beam')
     items.append((len(found) == 2 and exact == 1, 'same name, folded'))
     checks('Rules: Pull Ground, spray random numbers and free test, snap, align, volumes, same name', items)
+    test_rules_edz2()
+
+
+class FakeCatalog:
+    """A catalogue of two models for ``edittools.replace_by_model``: their default objects as text."""
+
+    def __init__(self, defaults: dict[str, tuple[str, str, list[str]]]):
+        from types import SimpleNamespace
+        self.models = {m: SimpleNamespace(path=m, sequences=seqs, default_sequence=seqs[0], text=t)
+                       for m, (t, _c, seqs) in defaults.items()}
+
+    def make_node(self, m):
+        return tf.loads(self.models[m].text).children[0]
+
+
+def test_rules_edz2():
+    """Batch EDZ-2: Align with options and Replace by a model, without game data."""
+    items = []
+    r = [(0, 0, 10, 10), (20, 5, 40, 25), (50, 50, 60, 70)]
+    A = edittools.align_offsets
+    items.append((A(r, 'left', edittools.REF_LAST, 2) == [(50, 0), (30, 0), (0, 0)], 'left edges on the last'))
+    items.append((A(r, 'left', edittools.REF_BOUNDS, 2) == [(0, 0), (-20, 0), (-50, 0)], 'left edges on the bounds'))
+    items.append((A(r, 'right', edittools.REF_BOUNDS) == [(50, 0), (20, 0), (0, 0)], 'right edges on the bounds'))
+    items.append((A(r, 'hcentre', edittools.REF_LAST, 0) == [(0, 0), (-25, 0), (-50, 0)], 'centres on the first'))
+    items.append((A(r, 'vcentre', edittools.REF_BOUNDS) == [(0, 30), (0, 20), (0, -25)], 'middles on the bounds'))
+    items.append((A(r, 'bottom', edittools.REF_LAST, 2, 32) == [(0, 54), (0, 39), (0, -6)],
+                  'bottom edges on the grid line 64'))
+    items.append((A(r, 'vdistribute') == [(0, 0), (0, 18), (0, 0)], 'distribute vertically (middles 5, 15+18, 60)'))
+    items.append((A(r[:2], 'hdistribute') == [(0, 0), (0, 0)], 'distribute needs three'))
+    items.append((A([(0, 0, 4, 4), (100, 0, 104, 4), (10, 0, 14, 4), (200, 0, 204, 4)], 'hdistribute', grid=8)
+                  == [(0, 0), (34, 0), (60, 0), (0, 0)], 'distribute in the order of the middles, on the grid (72, 136)'))
+    base = ('Level Part=CEntityBase\r\n{{\r\n\tName={name}\r\n\tCollideable={col}\r\n\tModel={model}\r\n'
+            '\tPosition X={x}\r\n\tPosition Y={y}\r\n\tCur Sequence={seq}\r\n\tCurrent Frame={frame}\r\n}}\r\n')
+    walker = ('Level Part=CEntityWalking\r\n{\r\n\tName=\r\n\tModel=Characters/Bug\r\n\tPosition X=0\r\n'
+              '\tPosition Y=0\r\n\tHome Pos X=0\r\n\tHome Pos Y=0\r\n\tHit Points=50\r\n\tMovement Angle=0\r\n'
+              '\tCur Sequence=Walk\r\n}\r\n')
+    cat = FakeCatalog({'Env/Tree': (base.format(name='', col=1, model='Env/Tree', x=0, y=0, seq='Idle', frame=0),
+                                    'CEntityBase', ['Idle', 'Sway']),
+                       'Characters/Bug': (walker, 'CEntityWalking', ['Walk'])})
+    old = Level.from_bytes(('CLayerSaveData\r\n{\r\n\tTree List=CSortList2D\r\n\t{\r\n' +
+                            base.format(name='rock7', col=0, model='Env/Rock', x=310, y=-45.5, seq='Sway', frame=3)
+                            .replace('Level Part', '\t\tLevel Part').replace('\r\n\t', '\r\n\t\t\t')
+                            .replace('\r\n{', '\r\n\t\t{').replace('\r\n}', '\r\n\t\t}') +
+                            '\t}\r\n}\r\n').encode('latin-1')).parts[0]
+    rp = edittools.replace_by_model(cat, old, 'Env/Tree')
+    n = rp.node
+    items.append((rp.same_class and n.get('Model') == 'Env/Tree' and n.get('Cur Sequence') == 'Sway' and
+                  n.get('Current Frame') == '0' and n.get('Name') == 'rock7' and n.get('Collideable') == '0' and
+                  n.get('Position Y') == '-45.5' and rp.sequence is None and 'Collideable' in rp.kept,
+                  f'same class: fields kept, model and frame new ({rp.kept})'))
+    old.node.set('Cur Sequence', 'Roll')
+    rp = edittools.replace_by_model(cat, old, 'Env/Tree')
+    items.append((rp.node.get('Cur Sequence') == 'Idle' and rp.sequence == 'Idle', 'a missing sequence: the start one'))
+    rp = edittools.replace_by_model(cat, old, 'Characters/Bug')
+    n = rp.node
+    items.append((not rp.same_class and n.value == 'CEntityWalking' and n.get('Name') == 'rock7' and
+                  n.get('Position X') == '310' and n.get('Home Pos Y') == '-45.5' and n.get('Hit Points') == '50' and
+                  n.get('Collideable') is None and rp.kept == ['Name', 'Position X', 'Position Y', 'Home Pos X',
+                                                                'Home Pos Y'],
+                  f'another class: the default object with name and position ({rp.kept})'))
+    items.append((edittools.replace_by_model(cat, old, 'Nope') is None, 'unknown model: nothing'))
+    from zaxeditor.spraytool import with_default_collision
+    t = tf.loads('Level Part=CEntityBase\r\n{\r\n\tName=\r\n\tCollideable=0\r\n}\r\n').children[0]
+    with_default_collision(t, cat.make_node('Env/Tree'))
+    t2 = tf.loads('Level Part=CEntityBase\r\n{\r\n\tName=\r\n\tCollideable=0\r\n}\r\n').children[0]
+    with_default_collision(t2, cat.make_node('Characters/Bug'))
+    items.append((t.get('Collideable') == '1' and t2.item('Collideable') is None,
+                  'spray Collision: the default object\'s Collideable, or none'))
+    checks('Rules EDZ-2: Align with options, Replace by a model, the spray can\'s Collision', items)
 
 
 # --- with game data ---------------------------------------------------------------------------------------------------
@@ -373,6 +443,102 @@ class Win:
         grab(self.w).save(str(shots / f'{name}.png'))
 
 
+def test_window_edz2(W, rel: str, keep: Path, shots: Path | None):
+    """Batch EDZ-2 in the window: Align with its dialog's options and Replace by the Models panel's model."""
+    from zaxeditor import aligndlg
+    w = W.w
+    items = []
+    orig = W.load(rel)
+    vis = [p for p in w.level.parts if p.position and p.model and w.scene.item_for(p).isVisible()
+           and w.scene.part_rect(p) is not None]
+    four = vis[:4]
+    # the dialog: every option, the choice remembered
+    dlg = aligndlg.AlignDialog(w, w.settings, 32, len(four))
+    dlg.mode_buttons['bottom'].setChecked(True)
+    dlg.ref_bounds.setChecked(True)
+    dlg.snap.setChecked(True)
+    c = dlg.choice()
+    items.append((c == ('bottom', edittools.REF_BOUNDS, True) and w.settings.value(aligndlg.SETTING_MODE) == 'bottom',
+                  f'dialog choice {c} remembered'))
+    dlg2 = aligndlg.AlignDialog(w, w.settings, 32, len(four))
+    items.append((dlg2.mode() == 'bottom' and dlg2.ref_bounds.isChecked() and dlg2.snap.isChecked(), 'restored'))
+    dlg2.mode_buttons['hdistribute'].setChecked(True)
+    items.append((not dlg2.ref_last.isEnabled() and dlg2.snap.isEnabled(), 'distribute: no reference'))
+    if shots:
+        dlg2.mode_buttons['left'].setChecked(True)
+        dlg2.resize(dlg2.sizeHint())
+        dlg2.show()
+        W.app.processEvents()
+        grab(dlg2).save(str(shots / 'edz2_align_dialog.png'))
+    dlg2.close()
+    for mode, ref, snap in (('left', edittools.REF_LAST, False), ('vcentre', edittools.REF_BOUNDS, False),
+                            ('bottom', edittools.REF_BOUNDS, True), ('hdistribute', edittools.REF_LAST, False)):
+        W.select(four)
+        before = [w.scene.part_rect(p) for p in four]
+        moved = w.align_selection((mode, ref, snap))
+        after = [w.scene.part_rect(p) for p in four]
+        if mode == 'left':
+            ok = len({r[0] for r in after}) == 1 and after[-1] == before[-1]
+        elif mode == 'vcentre':
+            ok = len({(r[1] + r[3]) // 2 for r in after}) <= 2       # whole pixels: a half may round either way
+        elif mode == 'bottom':
+            ok = len({r[3] for r in after}) == 1 and after[0][3] % w._snap_size == 0
+        else:
+            mids = sorted((r[0] + r[2]) / 2 for r in after)
+            gaps = [b - a for a, b in zip(mids, mids[1:])]
+            ok = max(gaps) - min(gaps) <= 2
+        items.append((moved and ok and w.undo.count() == 1, f'{mode} ({ref}, snap {snap}): one step'))
+        W.shot(shots, f'edz2_align_{mode}', (min(r[0] for r in before + after) - 200,
+                                              min(r[1] for r in before + after) - 200,
+                                              max(r[2] for r in before + after) + 200,
+                                              max(r[3] for r in before + after) + 200))
+        items += saved_ok(W, keep, f'EDZ2 Align {mode} Cave1', orig,
+                          ('Position X=', 'Position Y=', 'Home Pos X=', 'Home Pos Y='))
+        w.undo.undo()
+        items.append((w.level.to_bytes() == orig, f'{mode} undone'))
+    # Replace by the Models panel's model: one of the same class, one of another class
+    cat = w.catalog
+    target = next(m for m, _k in spray.SETS[2] if m in cat.models and cat.make_node(m).value == 'CEntityBase')
+    same = next(p for p in vis if p.cls == 'CEntityBase' and p.model != target)
+    other = next(p for p in vis if p.cls != 'CEntityBase' and p.name and p.cls == cat.make_node(p.model).value)
+    w.models.select(target)                       # the model browser's choice
+    items.append((w.models.current_model() == target, f'{target} chosen in the Models panel'))
+    W.select([same, other])
+    n0 = len(w.level.parts)
+    idx = [w.level.part_index(p) for p in (same, other)]
+    spos, opos, oname = same.position, other.position, other.name
+    ok = w.replace_by_model()
+    new = [w.level.parts[i] for i in idx]
+    items.append((ok and len(w.level.parts) == n0 and w.undo.count() == 1 and all(p.model == target for p in new),
+                  f'both replaced by {target} in their places, one step'))
+    items.append((new[0].position == spos and new[1].position == opos and new[1].name == oname and
+                  new[1].cls == 'CEntityBase', 'position and name kept, the other class became the default object'))
+    keys_old, keys_new = [getattr(c, 'key', None) for c in same.node.children], \
+        [getattr(c, 'key', None) for c in new[0].node.children]
+    items.append((keys_old == keys_new or set(keys_old) - {'Child List'} <= set(keys_new),
+                  'same class: the lines of the old part'))
+    msg = w.statusBar().currentMessage()
+    items.append(('same class' in msg and 'another class' in msg and 'Name' in msg, f'message: {msg[:110]}…'))
+    W.shot(shots, 'edz2_replace_by_model', (spos[0] - 300, spos[1] - 300, spos[0] + 300, spos[1] + 300))
+    w.undo.undo()
+    items.append((w.level.to_bytes() == orig, 'replace undone: the level as it was'))
+    w.undo.redo()
+    data = w.level.to_bytes()
+    (keep / 'EDZ2 Replace Cave1.zax').write_bytes(data)
+    c0, c1 = W.check(Level.from_bytes(orig)), W.check(Level.from_bytes(data))
+    items.append((c1['error'] == 0 and c1['warning'] <= c0['warning'], f'replaced: level check {c1} (shipped {c0})'))
+    w.undo.undo()
+    W.select([same])
+    w.replace_by_model(target)
+    items += saved_ok(W, keep, 'EDZ2 ReplaceSame Cave1', orig, ('Model=', 'Cur Sequence=', 'Current Frame='))
+    w.undo.undo()
+    W.select([])
+    k = w.undo.index()
+    items.append((not w.replace_by_model(target) and w.undo.index() == k, 'nothing selected: nothing replaced'))
+    items.append((w.level.to_bytes() == orig, 'everything undone'))
+    checks('Align with options and Replace by a model on Cave1 (EDZ-2)', items)
+
+
 def test_window(data: str, tmp: Path, compare: list[str], reads: list[str], keep: Path | None, shots: Path | None):
     W = Win(data, tmp)
     w = W.w
@@ -555,7 +721,7 @@ def test_window(data: str, tmp: Path, compare: list[str], reads: list[str], keep
     # align three parts
     three = [p for p in w.level.parts if p.position and w.scene.item_for(p).isVisible()][:3]
     W.select(three)
-    w.align_selection()
+    w.align_selection(('row_column', edittools.REF_LAST, False))
     ys = {int(p.position[1]) for p in three}
     xs = {int(p.position[0]) for p in three}
     items.append((len(ys) == 1 or len(xs) == 1, f'aligned (x {len(xs)}, y {len(ys)})'))
@@ -605,6 +771,7 @@ def test_window(data: str, tmp: Path, compare: list[str], reads: list[str], keep
     w.volumes_action.setChecked(False)
     items.append((w.level.to_bytes() == orig, 'everything undone: the level as it was'))
     checks('Selection and arrange tools on Cave1', items)
+    test_window_edz2(W, rel, keep, shots)
 
     # --- Pull Ground ---------------------------------------------------------------------------------------------
     items = []
@@ -685,6 +852,41 @@ def test_window(data: str, tmp: Path, compare: list[str], reads: list[str], keep
                       f'{"default object" if ka == kb else "minimal object"}), Collideable=0'))
     w.escape()
     checks('Spray can: fill, roll again, brush, undo, saved level', items)
+    # batch EDZ-2: the Collision check box (off by default, remembered): on, the parts keep their default Collideable
+    items = []
+    from zaxeditor import apptools
+    items.append((not w.spray_panel.collision.isChecked(), 'Collision off by default'))
+    orig = W.load(jrel)
+    n0 = len(w.level.parts)
+    w.spray_panel.collision.setChecked(True)
+    items.append((w.settings.value(apptools.SPRAY_COLLISION, False, type=bool), 'Collision remembered'))
+    w.spray_action.setChecked(True)
+    rect = (1302, 2410, 2600, 3300)
+    n = st.fill(rect)
+    added = w.level.parts[n0:]
+    want = [w.catalog.make_node(p.model).get('Collideable') for p in added]
+    got = [p.get('Collideable') for p in added]
+    items.append((n > 0 and got == want, f'{n} parts with their default Collideable ({sorted(set(map(str, got)))})'))
+    W.shot(shots, 'edz2_spray_collision_on', rect)
+    saved = w.level.to_bytes()
+    (keep / 'EDZ2 SprayCollision WaterSecretJungle.zax').write_bytes(saved)
+    rem, add = changed_only_added(orig, saved)
+    c0, c1 = W.check(Level.from_bytes(orig)), W.check(Level.from_bytes(saved))
+    items.append((rem == 0 and c1['error'] == 0 and c1['warning'] == c0['warning'],
+                  f'only lines added ({add}); level check {c1} (shipped {c0})'))
+    w.undo.undo()
+    w.spray_panel.collision.setChecked(False)
+    n = st.fill(rect)
+    items.append((n > 0 and all(p.get('Collideable') == '0' for p in w.level.parts[n0:]), 'off again: Collideable=0'))
+    w.undo.undo()
+    items.append((w.level.to_bytes() == orig, 'undone'))
+    if shots:
+        w.show_panel(w.spray_dock)
+        W.app.processEvents()
+        grab(w.spray_panel).save(str(shots / 'edz2_spray_panel.png'))
+    w.escape()
+    w.undo.clear()          # the undone steps go now, while the scene lives (not at the window's teardown)
+    checks('Spray can: the Collision check box (EDZ-2)', items)
     if shots:
         print(f'      shots in {shots}')
 
