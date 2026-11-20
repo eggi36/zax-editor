@@ -92,6 +92,13 @@ _ICONS = {
                       _poly((7.5, 15.5), (13.5, 10.5)), _poly((10.5, 10), (14.8, 9.4), (14, 13.6))],
     'add': lambda: [_poly((12, 3), (14.2, 9.8), (21, 12), (14.2, 14.2), (12, 21), (9.8, 14.2), (3, 12), (9.8, 9.8),
                           closed=True)],
+    # a spray can with its dots (the spray can, Ground menu)
+    'spray': lambda: [_rect(4, 10, 8, 11, 1.5), _poly((6, 10), (6, 7), (10, 7), (10, 10)), _poly((8, 7), (8, 5)),
+                      ('fill', _circle(15, 5, 1.2)), ('fill', _circle(19, 8, 1.2)), ('fill', _circle(16, 11, 1.2)),
+                      ('fill', _circle(20, 13, 1.2)), ('fill', _circle(18, 3, 1.0))],
+    # a book with a bookmark (Window → Scrap Book)
+    'scrapbook': lambda: [_poly((4, 4), (4, 20), (18, 20), (18, 4), closed=True), _poly((7, 4), (7, 20)),
+                          _poly((12, 4), (12, 11), (14, 9.5), (16, 11), (16, 4))],
 }
 
 

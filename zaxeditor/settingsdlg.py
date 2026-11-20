@@ -35,7 +35,10 @@ class SettingsDialog(QDialog):
                  + ([(translate('settingsdlg', 'Port’s Data folder'), win.use_port_output)]
                     if outputdir.port_suggestion() is not None else [])),
                 ('exe', translate('settingsdlg', 'Zax.exe'),
-                 [(translate('settingsdlg', 'Choose …'), win.choose_exe)])):
+                 [(translate('settingsdlg', 'Choose …'), win.choose_exe)]),
+                ('scrapbook', translate('settingsdlg', 'Scrap Book folder'),
+                 [(translate('settingsdlg', 'Choose …'), win.choose_scrap_folder),
+                  (translate('settingsdlg', 'The port’s'), win.default_scrap_folder)])):
             row = QWidget()
             h = QHBoxLayout(row)
             h.setContentsMargins(0, 0, 0, 0)
@@ -96,7 +99,8 @@ class SettingsDialog(QDialog):
         values = {'data': str(win.ds.root) if win.ds is not None else win.settings.value('data') or none,
                   'pack': win.settings.value('language_pack') or none,
                   'output': str(win.output_dir() or none),
-                  'exe': str(exe) if exe else none}
+                  'exe': str(exe) if exe else none,
+                  'scrapbook': str(win._scrap_root())}
         for key, label in self.labels.items():       # long paths shortened in the middle, whole in the tooltip
             label.setText(label.fontMetrics().elidedText(values[key], Qt.ElideMiddle, PATH_WIDTH))
             label.setToolTip(values[key] if values[key] != none else '')

@@ -9,6 +9,8 @@ in between appear at the transition [confirmed, mini map comparison].
 """
 from __future__ import annotations
 
+import math
+
 import numpy as np
 
 from zaxtools.level import GRID_CELL
@@ -92,3 +94,60 @@ def texture_at(grid: np.ndarray, x: float, y: float, count: int) -> int:
     r = min(grid.shape[0] - 1, max(0, round(y / GRID_CELL)))
     c = min(grid.shape[1] - 1, max(0, round(x / GRID_CELL)))
     return band_of(grid[r, c], count)
+
+
+# --- Pull Ground (the port's soft brush, zax-redone reimpl/src/edit_ground.cpp, batch ED-7) ------------------------
+
+def _tdiv(a: int, b: int) -> int:
+    """C's integer division (towards zero)."""
+    q = abs(a) // abs(b)
+    return q if (a >= 0) == (b > 0) else -q
+
+
+def pull_radius(size: int) -> int:
+    """The pull's radius in whole world pixels (the brush's: 0.75 cells + size - 1 cells)."""
+    return int(brush_radius(size))
+
+
+def pull(grid: np.ndarray, x: int, y: int, size: int, target: int):
+    """One dab of Pull Ground at the world point (x, y): every grid point within the radius moves toward ``target``
+    by ``(target - value) * (1 - d / r) / 2`` (at least one step where the weight is above 0.1), clamped to 0..255
+    (in place; the port's integer arithmetic). Returns the affected world area or None."""
+    r, c = pull_radius(size), GRID_CELL
+    rows, cols = grid.shape
+    x, y = int(x), int(y)
+    x0, x1 = _tdiv(x - r, c) - 1, _tdiv(x + r, c) + 1
+    y0, y1 = _tdiv(y - r, c) - 1, _tdiv(y + r, c) + 1
+    rr, cc = [], []
+    for gy in range(max(0, y0), min(rows - 1, y1) + 1):
+        for gx in range(max(0, x0), min(cols - 1, x1) + 1):
+            dx, dy = gx * c - x, gy * c - y
+            d2 = dx * dx + dy * dy
+            if d2 > r * r:
+                continue
+            d = math.isqrt(d2)
+            w = 1000 - d * 1000 // r
+            v = int(grid[gy, gx])
+            delta = _tdiv((target - v) * w, 2000)
+            if not delta and v != target and w > 100:
+                delta = 1 if target > v else -1
+            if delta:
+                grid[gy, gx] = max(0, min(255, v + delta))
+                rr.append(gy)
+                cc.append(gx)
+    if not rr:
+        return None
+    return dirty_box(np.array(rr), np.array(cc))
+
+
+def stroke_points(last: tuple[int, int], to: tuple[int, int], step: int = GRID_CELL // 2):
+    """The dabs from ``last`` toward ``to``, one every ``step`` (half a cell) of the way, and the new last point (the
+    port's ``stroke_to``: a slow and a quick stroke over the same path dab the same)."""
+    lx, ly = last
+    dx, dy = int(to[0]) - lx, int(to[1]) - ly
+    d = math.isqrt(dx * dx + dy * dy)
+    if d < step:
+        return [], last
+    k = d // step
+    pts = [(lx + _tdiv(dx * i * step, d), ly + _tdiv(dy * i * step, d)) for i in range(1, k + 1)]
+    return pts, (lx + _tdiv(dx * k * step, d), ly + _tdiv(dy * k * step, d))
