@@ -152,3 +152,37 @@ class _PathItem(QGraphicsPathItem):
     def shape(self):
         # only the line itself (for the tooltip), not the enclosed area
         return self.path()
+
+
+class VolumeOverlay(AIOverlay):
+    """View → Volumes: the radii of the shown parts and their AIs (``zaxeditor.edittools.volumes``; the port's Show
+    Volumes, batch ED-14a): circles in cyan, an "X Radius" with its "YX Ratio" as an oval in yellow. Beside the AI areas,
+    which draw what the game's debug drawing draws."""
+    RADIUS, OVAL = (64, 255, 255), (255, 255, 96)
+
+    def show(self, scene, parts) -> int:
+        from .edittools import volumes
+        self.clear()
+        if scene is None:
+            return 0
+        for p in parts:
+            owner = scene.item_for(p)
+            if owner is None or not owner.isVisible():
+                continue
+            base = owner.model_pos()
+            for v in volumes(p):
+                path = QPainterPath()
+                path.addEllipse(QPointF(v.x - base.x(), v.y - base.y()), v.rx, v.ry)
+                item = _PathItem(path)
+                pen = QPen(QColor(*(self.OVAL if v.oval else self.RADIUS)), 1.2)
+                pen.setCosmetic(True)
+                item.setPen(pen)
+                item.setZValue(Z_OVERLAY)
+                item.setAcceptedMouseButtons(Qt.NoButton)
+                item.setToolTip(f'{v.owner}: {v.field} {v.rx:g}' + (f' × {v.ry:g}' if v.oval else ''))
+                item.owner = owner
+                owner.extras.append(item)
+                scene.addItem(item)
+                item.setPos(owner.pos())
+                self.items.append(item)
+        return len(self.items)

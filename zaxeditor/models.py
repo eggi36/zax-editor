@@ -367,6 +367,11 @@ class ModelBrowser(QWidget):
         super().resizeEvent(e)
         self._queue_visible()
 
+    def current_model(self) -> str | None:
+        """The model chosen in the grid (None without one)."""
+        it = self.grid.currentItem()
+        return it.data(PATH_ROLE) if it is not None else None
+
     def focus_search(self) -> None:
         self.search.setFocus()
         self.search.selectAll()

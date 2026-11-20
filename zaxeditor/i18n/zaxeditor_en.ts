@@ -147,6 +147,97 @@ The file is saved anyway.</numerusform>
     </message>
 </context>
 <context>
+    <name>apptools</name>
+    <message numerus="yes">
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>%n object(s) named “{name}” selected ({exact} in this spelling)</source>
+        <translation>
+            <numerusform>%n object named “{name}” selected ({exact} in this spelling)</numerusform>
+            <numerusform>%n objects named “{name}” selected ({exact} in this spelling)</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>%n object(s) touch the selection</source>
+        <translation>
+            <numerusform>%n object touch the selection</numerusform>
+            <numerusform>%n objects touch the selection</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>%n hidden object(s) shown again</source>
+        <translation>
+            <numerusform>%n hidden object shown again</numerusform>
+            <numerusform>%n hidden objects shown again</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>%n object(s) hidden in the view (until the level is closed; H with nothing selected shows them)</source>
+        <translation>
+            <numerusform>%n object hidden in the view (until the level is closed; H with nothing selected shows them)</numerusform>
+            <numerusform>%n objects hidden in the view (until the level is closed; H with nothing selected shows them)</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>Align %n object(s) in a row</source>
+        <translation>
+            <numerusform>Align %n object in a row</numerusform>
+            <numerusform>Align %n objects in a row</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>Align %n object(s) in a column</source>
+        <translation>
+            <numerusform>Align %n object in a column</numerusform>
+            <numerusform>Align %n objects in a column</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>Replace %n object(s) by the clipboard</source>
+        <translation>
+            <numerusform>Replace %n object by the clipboard</numerusform>
+            <numerusform>Replace %n objects by the clipboard</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>%n object(s) replaced by the clipboard</source>
+        <translation>
+            <numerusform>%n object replaced by the clipboard</numerusform>
+            <numerusform>%n objects replaced by the clipboard</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>Paste at %n point(s)</source>
+        <translation>
+            <numerusform>Paste at %n point</numerusform>
+            <numerusform>Paste at %n points</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>Scrap Book: “{name}” added (%n part(s))</source>
+        <translation>
+            <numerusform>Scrap Book: “{name}” added (%n part)</numerusform>
+            <numerusform>Scrap Book: “{name}” added (%n parts)</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>Placed: {name} (%n part(s))</source>
+        <translation>
+            <numerusform>Placed: {name} (%n part)</numerusform>
+            <numerusform>Placed: {name} (%n parts)</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>dialogue</name>
     <message numerus="yes">
         <location filename="../../zaxeditor/dialogue.py"/>
@@ -317,6 +408,44 @@ Replace it with which texture?</numerusform>
         <translation>
             <numerusform>Move %n object</numerusform>
             <numerusform>Move %n objects</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>scrapbook</name>
+    <message numerus="yes">
+        <location filename="../../zaxeditor/scrapbook.py"/>
+        <source>%n entry(s) in this folder</source>
+        <translation>
+            <numerusform>%n entry in this folder</numerusform>
+            <numerusform>%n entries in this folder</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>spraytool</name>
+    <message numerus="yes">
+        <location filename="../../zaxeditor/spraytool.py"/>
+        <source>Own set (%n model(s))</source>
+        <translation>
+            <numerusform>Own set (%n model)</numerusform>
+            <numerusform>Own set (%n models)</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../zaxeditor/spraytool.py"/>
+        <source>Spray %n part(s)</source>
+        <translation>
+            <numerusform>Spray %n part</numerusform>
+            <numerusform>Spray %n parts</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../zaxeditor/spraytool.py"/>
+        <source>{kind}: %n part(s) ({set}); refused: way points {way}, polygons {poly}, triggers {oval}, parts {part}, spacing {space}, blocked {blocked}, outside {out}</source>
+        <translation>
+            <numerusform>{kind}: %n part ({set}); refused: way points {way}, polygons {poly}, triggers {oval}, parts {part}, spacing {space}, blocked {blocked}, outside {out}</numerusform>
+            <numerusform>{kind}: %n parts ({set}); refused: way points {way}, polygons {poly}, triggers {oval}, parts {part}, spacing {space}, blocked {blocked}, outside {out}</numerusform>
         </translation>
     </message>
 </context>

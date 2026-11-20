@@ -205,6 +205,32 @@ class SpriteCache:
         return low, main
 
 
+def part_rect(assets: Assets, sprites: 'SpriteCache', part: LevelPart) -> tuple[int, int, int, int] | None:
+    """A part's rectangle in world pixels (x0, y0, x1, y1): every layer's frames at its position (the main layers and
+    the ground layers with the shadow, as the game's rectangle of a part, ``wide::part_bounds``, slot 37: a door and its
+    switch give the Size the port's Scrap Book wrote [verified]), else the marker; a polygon's bounds; None for a part
+    with neither. Also for a part not in the scene (the Scrap Book, the spray can)."""
+    if part.position is None:
+        pts = part.polygon
+        if not pts:
+            return None
+        xs, ys = [x for x, _ in pts], [y for _, y in pts]
+        return int(min(xs)), int(min(ys)), int(math.ceil(max(xs))), int(math.ceil(max(ys)))
+    m = assets.model(part.model) if part.model else None
+    a = anim.part_animation(part, m)
+    sp = sprites.get(part.model, a.sequence, part.draw_angle, part.rendering_height) if m is not None else None
+    low, main = sp if sp else ([], [])
+    r = QRectF()
+    for s in main + low:
+        r = r.united(s.rect)
+    if r.isEmpty():
+        mk = PartItem.MARKER
+        r = QRectF(-mk, -mk, 2 * mk, 2 * mk)
+    x, y = part.position
+    return (int(math.floor(x + r.left())), int(math.floor(y + r.top())), int(math.ceil(x + r.right())),
+            int(math.ceil(y + r.bottom())))
+
+
 class LowLayerItem(QGraphicsItem):
     """Shadow/ground layers of an object (the resting or the moving ones, ``moving``); follows the
     PartItem, not clickable."""
@@ -947,7 +973,7 @@ class GroundTiles(QObject):
             if not current and gen == self.gen:
                 self._high.insert(0, key)           # computed from a former grid: once more
                 self._cond.notify()
-        if not current:
+        if not current or self._stop:       # a level closed meanwhile: its items are gone
             return
         s, tx, ty = key
         p = QPainter(self._image_of(s))
@@ -1071,6 +1097,7 @@ class MapScene(QGraphicsScene):
         self.show_children = True       # the parts' child objects (View -> Child objects)
         self.filters = {'editor': True, 'invisible': True,
                         'CFreeRangePoly': True, 'CWayPointsPolygon': False, 'CRenderablePolygon': False}
+        self.hidden: set[int] = set()   # Edit → Hide selection: the nodes left out of the view (this session only)
         for p in level.parts:
             self._add_part(p)
         self.apply_filters()
@@ -1300,6 +1327,10 @@ class MapScene(QGraphicsScene):
             self.removeItem(it)
             self._update_timer()
 
+    def part_rect(self, part: LevelPart) -> tuple[int, int, int, int] | None:
+        """The part's rectangle in world pixels (``part_rect``)."""
+        return part_rect(self.assets, self.sprites, part)
+
     def item_for(self, part: LevelPart):
         """The item of a part of the Tree List or of a drawn child object."""
         return self.items_by_node.get(id(part.node)) or self.child_by_node.get(id(part.node))
@@ -1365,6 +1396,8 @@ class MapScene(QGraphicsScene):
 
     def is_shown(self, it) -> bool:
         p = it.part
+        if id(p.node) in self.hidden:
+            return False
         if isinstance(it, PolyItem):
             return self.filters.get(p.cls, True)
         if p.model and p.model.startswith(EDITOR_PREFIX) and not self.filters['editor']:

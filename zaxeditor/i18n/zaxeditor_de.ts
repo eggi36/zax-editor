@@ -437,6 +437,11 @@ Nur Löschen reicht nicht: eine ältere Minimap – die mitgelieferte in Data.da
     </message>
     <message>
         <location filename="../../zaxeditor/app.py"/>
+        <source>Scrap Book</source>
+        <translation>Sammelmappe</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/app.py"/>
         <source>Toolbar</source>
         <translation>Werkzeugleiste</translation>
     </message>
@@ -479,6 +484,11 @@ Nur Löschen reicht nicht: eine ältere Minimap – die mitgelieferte in Data.da
         <location filename="../../zaxeditor/app.py"/>
         <source>Start point</source>
         <translation>Startpunkt</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/app.py"/>
+        <source>Spray can</source>
+        <translation>Sprühdose</translation>
     </message>
     <message>
         <location filename="../../zaxeditor/app.py"/>
@@ -1131,6 +1141,7 @@ Die Datei wird trotzdem gespeichert.</numerusform>
     </message>
     <message>
         <location filename="../../zaxeditor/app.py"/>
+        <location filename="../../zaxeditor/apptools.py"/>
         <source>Open a level first</source>
         <translation>Zuerst ein Level öffnen</translation>
     </message>
@@ -1395,6 +1406,381 @@ Delete anyway?</source>
 {list}
 
 Trotzdem löschen?</translation>
+    </message>
+</context>
+<context>
+    <name>apptools</name>
+    <message>
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>Spray can</source>
+        <translation>Sprühdose</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>Scrap Book</source>
+        <translation>Sammelmappe</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>Select same name</source>
+        <translation>Gleichen Namen auswählen</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>Select next touching</source>
+        <translation>Nächstes Objekt unter dem Klick auswählen</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>Select all touching</source>
+        <translation>Alle berührenden auswählen</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>Hide selection (nothing selected: show all again)</source>
+        <translation>Auswahl ausblenden (ohne Auswahl: alle wieder zeigen)</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>Align (row or column on the last picked object)</source>
+        <translation>Ausrichten (Reihe oder Spalte am zuletzt gewählten Objekt)</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>Snap to grid when moving</source>
+        <translation>Beim Verschieben am Raster einrasten</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>Snap grid</source>
+        <translation>Einrastraster</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>{size} pixels</source>
+        <translation>{size} Pixel</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>Next grid size</source>
+        <translation>Nächste Rastergröße</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>Replace selection by the clipboard</source>
+        <translation>Auswahl durch die Zwischenablage ersetzen</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>Paste the clipboard at every point of the polygon</source>
+        <translation>Zwischenablage an jedem Punkt des Polygons einfügen</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>Add selection to the Scrap Book …</source>
+        <translation>Auswahl zur Sammelmappe hinzufügen …</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>Pull ground (soft brush toward the texture)</source>
+        <translation>Boden ziehen (weicher Pinsel zur Textur hin)</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>Spray can (decoration at random)</source>
+        <translation>Sprühdose (Dekoration zufällig)</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>Spray can: brush or area</source>
+        <translation>Sprühdose: Pinsel oder Fläche</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>Spray can: roll again</source>
+        <translation>Sprühdose: neu würfeln</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>Volumes (radii of the fields: …Radius, Max Distance, ovals)</source>
+        <translation>Volumen (Radien der Felder: …Radius, Max Distance, Ovale)</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>Item counter …</source>
+        <translation>Objektzähler …</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>Pull ground: drag over the ground, it moves toward the chosen texture (half the way at the middle, nothing at the rim)</source>
+        <translation>Boden ziehen: über den Boden ziehen, er nähert sich der gewählten Textur (in der Mitte um die Hälfte, am Rand gar nicht)</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>Spray can: hold the left button (brush) or drag a rectangle (area)</source>
+        <translation>Sprühdose: linke Taste halten (Pinsel) oder ein Rechteck ziehen (Fläche)</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>Choose a model in the Models panel first</source>
+        <translation>Zuerst ein Modell in der Leiste Modelle wählen</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>Own set: {model} added</source>
+        <translation>Eigener Satz: {model} hinzugefügt</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>Select an object with a name first</source>
+        <translation>Zuerst ein Objekt mit Namen auswählen</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>%n object(s) named “{name}” selected ({exact} in this spelling)</source>
+        <translation>
+            <numerusform>%n Objekt namens „{name}“ ausgewählt ({exact} in dieser Schreibweise)</numerusform>
+            <numerusform>%n Objekte namens „{name}“ ausgewählt ({exact} in dieser Schreibweise)</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>Click on the map first</source>
+        <translation>Zuerst auf die Karte klicken</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>Object {k} of {n} under the click</source>
+        <translation>Objekt {k} von {n} unter dem Klick</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>Select an object first</source>
+        <translation>Zuerst ein Objekt auswählen</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>%n object(s) touch the selection</source>
+        <translation>
+            <numerusform>%n Objekt berührt die Auswahl</numerusform>
+            <numerusform>%n Objekte berühren die Auswahl</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>%n hidden object(s) shown again</source>
+        <translation>
+            <numerusform>%n ausgeblendetes Objekt wieder gezeigt</numerusform>
+            <numerusform>%n ausgeblendete Objekte wieder gezeigt</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>%n object(s) hidden in the view (until the level is closed; H with nothing selected shows them)</source>
+        <translation>
+            <numerusform>%n Objekt in der Ansicht ausgeblendet (bis das Level geschlossen wird; H ohne Auswahl zeigt es wieder)</numerusform>
+            <numerusform>%n Objekte in der Ansicht ausgeblendet (bis das Level geschlossen wird; H ohne Auswahl zeigt sie wieder)</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>Snap grid: {size} pixels</source>
+        <translation>Einrastraster: {size} Pixel</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>Align: select two objects or more</source>
+        <translation>Ausrichten: zwei oder mehr Objekte auswählen</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>Align %n object(s) in a row</source>
+        <translation>
+            <numerusform>%n Objekt in einer Reihe ausrichten</numerusform>
+            <numerusform>%n Objekte in einer Reihe ausrichten</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>Align %n object(s) in a column</source>
+        <translation>
+            <numerusform>%n Objekt in einer Spalte ausrichten</numerusform>
+            <numerusform>%n Objekte in einer Spalte ausrichten</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>The clipboard holds no objects (Ctrl+C copies)</source>
+        <translation>Die Zwischenablage enthält keine Objekte (Strg+C kopiert)</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>Select the objects to replace first</source>
+        <translation>Zuerst die zu ersetzenden Objekte auswählen</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>Replace %n object(s) by the clipboard</source>
+        <translation>
+            <numerusform>%n Objekt durch die Zwischenablage ersetzen</numerusform>
+            <numerusform>%n Objekte durch die Zwischenablage ersetzen</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>%n object(s) replaced by the clipboard</source>
+        <translation>
+            <numerusform>%n Objekt durch die Zwischenablage ersetzt</numerusform>
+            <numerusform>%n Objekte durch die Zwischenablage ersetzt</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>Paste path: select one polygon</source>
+        <translation>Entlang einfügen: genau ein Polygon auswählen</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>Paste at %n point(s)</source>
+        <translation>
+            <numerusform>An %n Punkt einfügen</numerusform>
+            <numerusform>An %n Punkten einfügen</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>Item counter</source>
+        <translation>Objektzähler</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>What</source>
+        <translation>Was</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>Count</source>
+        <translation>Anzahl</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>Objects</source>
+        <translation>Objekte</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>Named</source>
+        <translation>Mit Namen</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>Not drawn in the game</source>
+        <translation>Im Spiel nicht gezeichnet</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>Hidden in the view</source>
+        <translation>In der Ansicht ausgeblendet</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>Child objects</source>
+        <translation>Kind-Objekte</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>Models used</source>
+        <translation>Verwendete Modelle</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>Polygons</source>
+        <translation>Polygone</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>Classes</source>
+        <translation>Klassen</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>AI classes</source>
+        <translation>KI-Klassen</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>Choose the Scrap Book folder</source>
+        <translation>Ordner der Sammelmappe wählen</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>Scrap Book: select the objects to add first</source>
+        <translation>Sammelmappe: zuerst die Objekte auswählen</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>Add to Scrap Book</source>
+        <translation>Zur Sammelmappe hinzufügen</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>Not added: {reason}</source>
+        <translation>Nicht hinzugefügt: {reason}</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>Scrap Book: “{name}” added (%n part(s))</source>
+        <translation>
+            <numerusform>Sammelmappe: „{name}“ hinzugefügt (%n Objekt)</numerusform>
+            <numerusform>Sammelmappe: „{name}“ hinzugefügt (%n Objekte)</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>Rename entry</source>
+        <translation>Eintrag umbenennen</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>Not renamed: {reason}</source>
+        <translation>Nicht umbenannt: {reason}</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>Delete the entry “{name}”? Its file is deleted, there is no undo.
+
+{file}</source>
+        <translation>Den Eintrag „{name}“ löschen? Seine Datei wird gelöscht, das lässt sich nicht rückgängig machen.
+
+{file}</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>“{name}”: click on the map to place it (Shift + click: place it again, Esc: stop)</source>
+        <translation>„{name}“: auf die Karte klicken, um ihn zu platzieren (Umschalt + Klick: noch einmal platzieren, Esc: aufhören)</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>Not placed: {name} ({reason})</source>
+        <translation>Nicht platziert: {name} ({reason})</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>Place {name}</source>
+        <translation>{name} platzieren</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>Placed: {name} (%n part(s))</source>
+        <translation>
+            <numerusform>Platziert: {name} (%n Objekt)</numerusform>
+            <numerusform>Platziert: {name} (%n Objekte)</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>; {names} name(s) made unique, {refs} reference(s) followed</source>
+        <translation>; {names} Name(n) eindeutig gemacht, {refs} Verweis(e) nachgeführt</translation>
     </message>
 </context>
 <context>
@@ -10063,6 +10449,11 @@ daher die Übergänge.</translation>
     </message>
     <message>
         <location filename="../../zaxeditor/groundtool.py"/>
+        <source>Pull ground</source>
+        <translation>Boden ziehen</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/groundtool.py"/>
         <source>Add texture: {names}</source>
         <translation>Textur hinzufügen: {names}</translation>
     </message>
@@ -12078,6 +12469,107 @@ zu wechseln. Die genannten Namen sind Objekte jenes Levels.</translation>
     </message>
 </context>
 <context>
+    <name>scrapbook</name>
+    <message>
+        <location filename="../../zaxeditor/scrapbook.py"/>
+        <source>nothing selected</source>
+        <translation>nichts ausgewählt</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/scrapbook.py"/>
+        <source>invalid name</source>
+        <translation>ungültiger Name</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/scrapbook.py"/>
+        <source>invalid folder</source>
+        <translation>ungültiger Ordner</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/scrapbook.py"/>
+        <source>an entry of that name exists in that folder</source>
+        <translation>ein Eintrag dieses Namens liegt schon in diesem Ordner</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/scrapbook.py"/>
+        <source>too large</source>
+        <translation>zu groß</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/scrapbook.py"/>
+        <source>the file could not be written</source>
+        <translation>die Datei ließ sich nicht schreiben</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/scrapbook.py"/>
+        <source>the entry could not be read</source>
+        <translation>der Eintrag ließ sich nicht lesen</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/scrapbook.py"/>
+        <source>for example Decoration/Jungle</source>
+        <translation>zum Beispiel Decoration/Jungle</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/scrapbook.py"/>
+        <source>Name:</source>
+        <translation>Name:</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/scrapbook.py"/>
+        <source>Folder:</source>
+        <translation>Ordner:</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/scrapbook.py"/>
+        <source>Place</source>
+        <translation>Platzieren</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/scrapbook.py"/>
+        <source>Place the chosen entry: then click on the map (Shift + click: place it again; Esc stops)</source>
+        <translation>Den gewählten Eintrag platzieren: danach auf die Karte klicken (Umschalt + Klick: noch einmal; Esc hört auf)</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/scrapbook.py"/>
+        <source>Add selection …</source>
+        <translation>Auswahl hinzufügen …</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/scrapbook.py"/>
+        <source>Rename …</source>
+        <translation>Umbenennen …</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/scrapbook.py"/>
+        <source>Delete</source>
+        <translation>Löschen</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/scrapbook.py"/>
+        <source>Refresh</source>
+        <translation>Neu einlesen</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../zaxeditor/scrapbook.py"/>
+        <source>%n entry(s) in this folder</source>
+        <translation>
+            <numerusform>%n Eintrag in diesem Ordner</numerusform>
+            <numerusform>%n Einträge in diesem Ordner</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/scrapbook.py"/>
+        <source>No entries yet: select parts on the map and add them.</source>
+        <translation>Noch keine Einträge: Objekte auf der Karte auswählen und hinzufügen.</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/scrapbook.py"/>
+        <source>{parts} parts, {w} × {h}, from {origin}</source>
+        <translation>{parts} Objekte, {w} × {h}, aus {origin}</translation>
+    </message>
+</context>
+<context>
     <name>settingsdlg</name>
     <message>
         <location filename="../../zaxeditor/settingsdlg.py"/>
@@ -12126,6 +12618,16 @@ zu wechseln. Die genannten Namen sind Objekte jenes Levels.</translation>
     </message>
     <message>
         <location filename="../../zaxeditor/settingsdlg.py"/>
+        <source>Scrap Book folder</source>
+        <translation>Ordner der Sammelmappe</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/settingsdlg.py"/>
+        <source>The port’s</source>
+        <translation>Der des Ports</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/settingsdlg.py"/>
         <source>Saving</source>
         <translation>Speichern</translation>
     </message>
@@ -12148,6 +12650,167 @@ zu wechseln. Die genannten Namen sind Objekte jenes Levels.</translation>
         <location filename="../../zaxeditor/settingsdlg.py"/>
         <source>(none)</source>
         <translation>(keine)</translation>
+    </message>
+</context>
+<context>
+    <name>spray</name>
+    <message>
+        <location filename="../../zaxeditor/spray.py"/>
+        <source>Jungle vegetation</source>
+        <translation>Dschungel-Vegetation</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/spray.py"/>
+        <source>Jungle trees</source>
+        <translation>Dschungel-Bäume</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/spray.py"/>
+        <source>Jungle bushes</source>
+        <translation>Dschungel-Büsche</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/spray.py"/>
+        <source>Jungle water reeds</source>
+        <translation>Dschungel-Schilf</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/spray.py"/>
+        <source>Jungle rocks</source>
+        <translation>Dschungel-Felsen</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/spray.py"/>
+        <source>Cave stalagmites and rocks</source>
+        <translation>Höhlen-Stalagmiten und -Felsen</translation>
+    </message>
+</context>
+<context>
+    <name>spraytool</name>
+    <message>
+        <location filename="../../zaxeditor/spraytool.py"/>
+        <source>Brush (hold the button)</source>
+        <translation>Pinsel (Taste halten)</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/spraytool.py"/>
+        <source>Area (drag a rectangle)</source>
+        <translation>Fläche (Rechteck ziehen)</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/spraytool.py"/>
+        <source>Mode</source>
+        <translation>Art</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/spraytool.py"/>
+        <source>Radius</source>
+        <translation>Radius</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/spraytool.py"/>
+        <source>Density (per 256 × 256)</source>
+        <translation>Dichte (je 256 × 256)</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/spraytool.py"/>
+        <source>Spacing</source>
+        <translation>Abstand</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/spraytool.py"/>
+        <source>Vary direction and frame</source>
+        <translation>Richtung und Bild variieren</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/spraytool.py"/>
+        <source>Add chosen model</source>
+        <translation>Gewähltes Modell hinzufügen</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/spraytool.py"/>
+        <source>The model chosen in the Models panel joins the own set</source>
+        <translation>Das in der Leiste Modelle gewählte Modell kommt in den eigenen Satz</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/spraytool.py"/>
+        <source>Clear own set</source>
+        <translation>Eigenen Satz leeren</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/spraytool.py"/>
+        <source>Roll again</source>
+        <translation>Neu würfeln</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/spraytool.py"/>
+        <source>Undo the last stroke or fill and spray it again with other random numbers (R)</source>
+        <translation>Den letzten Strich oder die letzte Füllung zurücknehmen und mit anderen Zufallszahlen neu sprühen (R)</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/spraytool.py"/>
+        <source>Static decoration: the parts get Collideable=0 and no name.
+Kept free: way points, polygons, triggers, other parts.
+Shift+S: brush or area, [ and ]: radius,
+R: roll again, S or Esc: stop</source>
+        <translation>Statische Dekoration: die Objekte bekommen Collideable=0 und keinen Namen.
+Frei bleiben: Wegpunkte, Polygone, Auslöser, andere Objekte.
+Umschalt+S: Pinsel oder Fläche, [ und ]: Radius,
+R: neu würfeln, S oder Esc: aufhören</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/spraytool.py"/>
+        <source>Set</source>
+        <translation>Satz</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../zaxeditor/spraytool.py"/>
+        <source>Own set (%n model(s))</source>
+        <translation>
+            <numerusform>Eigener Satz (%n Modell)</numerusform>
+            <numerusform>Eigener Satz (%n Modelle)</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/spraytool.py"/>
+        <source>The set has no model (choose one in the Models panel and add it).</source>
+        <translation>Der Satz hat kein Modell (eines in der Leiste Modelle wählen und hinzufügen).</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/spraytool.py"/>
+        <source>No free place found ({set})</source>
+        <translation>Kein freier Platz gefunden ({set})</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../zaxeditor/spraytool.py"/>
+        <source>Spray %n part(s)</source>
+        <translation>
+            <numerusform>%n Objekt sprühen</numerusform>
+            <numerusform>%n Objekte sprühen</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../zaxeditor/spraytool.py"/>
+        <source>{kind}: %n part(s) ({set}); refused: way points {way}, polygons {poly}, triggers {oval}, parts {part}, spacing {space}, blocked {blocked}, outside {out}</source>
+        <translation>
+            <numerusform>{kind}: %n Objekt ({set}); abgelehnt: Wegpunkte {way}, Polygone {poly}, Auslöser {oval}, Objekte {part}, Abstand {space}, blockiert {blocked}, außerhalb {out}</numerusform>
+            <numerusform>{kind}: %n Objekte ({set}); abgelehnt: Wegpunkte {way}, Polygone {poly}, Auslöser {oval}, Objekte {part}, Abstand {space}, blockiert {blocked}, außerhalb {out}</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/spraytool.py"/>
+        <source>Brush</source>
+        <translation>Pinsel</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/spraytool.py"/>
+        <source>Area</source>
+        <translation>Fläche</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/spraytool.py"/>
+        <source>Roll again: the last spray is no longer the last step</source>
+        <translation>Neu würfeln: das letzte Sprühen ist nicht mehr der letzte Schritt</translation>
     </message>
 </context>
 <context>

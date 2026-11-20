@@ -52,6 +52,7 @@ from .icons import app_icon, follow_theme, set_icon
 from .newleveldlg import NewLevelDialog
 from .transitiondlg import TransitionDialog
 from .surfacedlg import SurfaceDialog, surface_entries
+from .apptools import ToolsMixin
 from .scene import POLY_COLORS, ChildItem, DrawItem, MapScene, MoveCommand, PolyItem, SpriteCache
 
 APP = 'Zax-Editor'
@@ -84,6 +85,7 @@ class MapView(QGraphicsView):
         self.tool = None                        # tool with hover/press/move/release (ground painting)
         self._pan = None                        # last mouse position while panning (middle button)
         self._child_drag = None                 # (ChildItem, scene point, item position) while Alt-dragging
+        self.last_click: QPointF | None = None  # the scene point of the last left click
         self.setAcceptDrops(True)
         self.setDragMode(QGraphicsView.RubberBandDrag)
         self.setRenderHint(QPainter.SmoothPixmapTransform)
@@ -263,6 +265,8 @@ class MapView(QGraphicsView):
             elif e.button() == Qt.RightButton:
                 self.finish_drawing()
             return
+        if e.button() == Qt.LeftButton:
+            self.last_click = self.mapToScene(e.position().toPoint())     # Edit → Select next touching
         if e.button() == Qt.LeftButton and e.modifiers() & Qt.AltModifier and self.scene() is not None:
             # Alt + click: the child object under the pointer alone (upper body, carried item), dragging it
             # moves it relative to its parent
@@ -349,7 +353,7 @@ class LevelDialog(QDialog):
         return it.text() if it and not it.isHidden() else None
 
 
-class MainWindow(QMainWindow):
+class MainWindow(ToolsMixin, QMainWindow):
     def __init__(self):
         super().__init__()
         self.settings = QSettings(APP, APP)
@@ -371,6 +375,7 @@ class MainWindow(QMainWindow):
         self.undo.indexChanged.connect(lambda _i: self._update_links())
         self.waynet = WayNetwork(lambda t: self.statusBar().showMessage(t, 6000))   # View -> Way point network
         self.undo.indexChanged.connect(lambda _i: self.waynet.schedule())
+        self.undo.indexChanged.connect(lambda _i: self.volumes_action.isChecked() and self._update_volumes())
         self._links: LinkIndex | None = None            # links, recreated after changes
         self.overlay = LinkOverlay()
         self.ai_overlay = AIOverlay()                   # AI areas (View -> AI areas)
@@ -429,11 +434,13 @@ class MainWindow(QMainWindow):
         self.dialogue_dock.setObjectName('dialogue')
         self.dialogue_dock.setWidget(self.dialogue_panel)
         self.addDockWidget(Qt.BottomDockWidgetArea, self.dialogue_dock)
+        self._build_tool_docks()
         self._setup_panels()
         self.game_test = GameTest(self)
         self.ground_tool = GroundTool(self.ground_panel, lambda: self.scene, self.undo.push,
                                       lambda t: self.statusBar().showMessage(t, 4000))
         self._build_menus()
+        self._scrap_root_changed()
         self.resize(1500, 950)
         self.resizeDocks([self.findChild(QDockWidget, 'objects'), self.findChild(QDockWidget, 'props')],
                          [380, 380], Qt.Horizontal)
@@ -452,7 +459,8 @@ class MainWindow(QMainWindow):
         can appear (no tabifying, and the window allows no tabbed or nested docks)."""
         self.setDockOptions(QMainWindow.DockOption(0))
         self.panels = {name: self.findChild(QDockWidget, name)
-                       for name in ('objects', 'models', 'ground', 'props', 'levelsettings', 'check', 'dialogue')}
+                       for name in ('objects', 'models', 'ground', 'spray', 'scrapbook', 'props', 'levelsettings', 'check',
+                                    'dialogue')}
         for d in self.panels.values():
             d.setFeatures(QDockWidget.DockWidgetClosable)
             d.hide()
@@ -616,6 +624,7 @@ class MainWindow(QMainWindow):
                    for cls, text in NEW_POLYGONS.items()]
         a_exit = act(m, translate('app', 'Transition to another level …'), self.add_exit, icon='exit')
         a_spawn = act(m, translate('app', 'Insert start point …'), self.add_spawn, icon='spawn')
+        self._build_edit_tools_menu(m, act)
         m.addSeparator()
         act(m, translate('app', 'Clear selection / cancel drawing'), self.escape, 'Esc')
 
@@ -624,6 +633,7 @@ class MainWindow(QMainWindow):
                                  icon='ground')
         act(m, translate('app', 'Smaller brush'), lambda: self._brush(-1), '[')
         act(m, translate('app', 'Larger brush'), lambda: self._brush(1), ']')
+        self._build_ground_tools_menu(m, act)
         m.addSeparator()
         self.ground_tga_action = act(m, translate('app', 'Offer mod ground textures (TGA, port only)'),
                                      self._set_ground_tga, checkable=True,
@@ -674,6 +684,7 @@ class MainWindow(QMainWindow):
         self.waynet_action = act(m, translate('app', 'Way point network (as the game builds it)'),
                                  self._set_waynet, 'W', checkable=True,
                                  checked=self.settings.value('waynet', False, type=bool))
+        self._build_view_tools_menu(m, act)
         m.addSeparator()
         act(m, translate('app', 'Redraw ground'), lambda: self.scene and self.scene.render_ground(), 'Shift+F5')
 
@@ -689,8 +700,9 @@ class MainWindow(QMainWindow):
             dock.visibilityChanged.connect(lambda _vis, d=dock, act_=a: act_.setChecked(not d.isHidden()))
             self.panel_actions[name] = a
         panels = []
+        self.panel_actions['scrapbook'].setShortcut('Ctrl+B')
         for name, short_text in (('objects', translate('app', 'Objects')), ('models', translate('app', 'Models')),
-                                 ('props', translate('app', 'Properties'))):
+                                 ('scrapbook', translate('app', 'Scrap Book')), ('props', translate('app', 'Properties'))):
             set_icon(self.panel_actions[name], name)
             self.panel_actions[name].setIconText(short_text)
             panels.append(self.panel_actions[name])
@@ -711,9 +723,10 @@ class MainWindow(QMainWindow):
                  a_polys[1]: translate('app', 'Way points'), a_polys[2]: translate('app', 'Surface'),
                  a_exit: translate('app', 'Transition'), a_spawn: translate('app', 'Start point'),
                  self.ground_action: translate('app', 'Paint ground'), a_zin: translate('app', 'Zoom in'),
-                 a_zout: translate('app', 'Zoom out'), a_fit: translate('app', 'Whole level')}
+                 a_zout: translate('app', 'Zoom out'), a_fit: translate('app', 'Whole level'),
+                 self.spray_action: translate('app', 'Spray can')}
         for group in ((a_new, a_open, a_save), (a_undo, a_redo), panels, (a_dup, a_del),
-                      (*a_polys, a_exit, a_spawn, self.ground_action),
+                      (*a_polys, a_exit, a_spawn, self.ground_action, self.spray_action),
                       (a_fit,)):
             if tb.actions():
                 tb.addSeparator()
@@ -732,6 +745,7 @@ class MainWindow(QMainWindow):
             lambda: self.toggle_panel(self.settings_dock), 'Ctrl+Shift+L')
         act(m, translate('app', 'Rules.txt (start level, game windows) …'), self.edit_rules)
         act(m, translate('app', 'Dialogue script …'), self.show_dialogue, 'Ctrl+Shift+D')
+        self._build_level_tools_menu(m, act)
         m.addSeparator()
         act(m, translate('app', 'Test in game'), self.game_test.run, 'F5')
         act(m, translate('app', 'Test in game – settings …'), self.game_test.settings_dialog)
@@ -838,6 +852,7 @@ class MainWindow(QMainWindow):
         self.assets = GroundAssets(self.ds, self.output_roots)
         self.assets.offer_tga = self.settings.value(tgaground.SETTING, False, type=bool)
         self.sprites = SpriteCache(self.assets)
+        self.scrap_panel.set_assets(self.assets, self.sprites)
         self.props.dialogs = DialogScripts(self.ds, self.output_roots())
         self.props.ds = self.ds
         self.settings.setValue('data', path)
@@ -1229,7 +1244,9 @@ class MainWindow(QMainWindow):
         self.start_level = None
         self.undo.clear()
         self.view.cancel_drawing()
-        self.ground_action.setChecked(False)
+        self._tools_off()
+        self._sel_order = []
+        self.volume_overlay.clear()
         self.view.setScene(scene)
         self.waynet.set_scene(scene, lambda: self.level, lambda: self._check_context().way_model)
         self.waynet.set_enabled(self.waynet_action.isChecked())
@@ -1243,6 +1260,7 @@ class MainWindow(QMainWindow):
         self.level_settings.schema, self.level_settings.ds = self.props.schema, self.ds
         self.level_settings.show_level(level)
         self._update_links()
+        self._update_volumes()
         self.fit()
         self._update_title()
         msg = translate('app', '%n object(s) loaded', None, len(level.parts))
@@ -1655,6 +1673,7 @@ class MainWindow(QMainWindow):
             self.statusBar().showMessage(translate('app', 'The object is hidden (menu View)'), 4000)
 
     def _scene_selection_changed(self) -> None:
+        self._track_selection()
         if not self._syncing:
             self._syncing = True
             sel = {id(p.node) for p in self.scene.selected_parts()}
@@ -1793,6 +1812,9 @@ class MainWindow(QMainWindow):
         if self.scene is None:
             return
         items, delta = self.scene.moved_items()
+        if items and self.snap_action.isChecked():
+            self._snap_moved(items)
+            items, delta = self.scene.moved_items()
         if items:
             self.undo.push(MoveCommand(self.scene, items, *delta))
             self._show_selection()
@@ -2297,10 +2319,13 @@ class MainWindow(QMainWindow):
             self.scene.clearSelection()
             self.ground_panel.set_level(self.level, self.assets)
             self.show_panel(self.ground_dock)
+            self._only(self.ground_action)
+            self.view.set_tool(None)
+            self.ground_tool.pull = False
             self.view.set_tool(self.ground_tool)
             self.statusBar().showMessage(translate('app', 'Paint ground: drag with the left mouse button, Alt + click '
                                                           '= pick up the texture'), 6000)
-        else:
+        elif self.view.tool is self.ground_tool:
             self.view.set_tool(None)
 
     def _set_ground_tga(self, on: bool) -> None:
@@ -2310,12 +2335,15 @@ class MainWindow(QMainWindow):
             self.assets.offer_tga = on
 
     def _brush(self, d: int) -> None:
+        if self.view.tool is self.spray_tool:
+            self.spray_panel.step_radius(d)
+            return
         s = self.ground_panel.size
         s.setValue(s.value() + d)
 
     def escape(self) -> None:
         if self.view.tool is not None:
-            self.ground_action.setChecked(False)
+            self._tools_off()
             return
         if self.view.draw is not None:
             self.view.cancel_drawing()

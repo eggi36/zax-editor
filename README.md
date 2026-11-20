@@ -58,6 +58,12 @@ New objects: in the Models panel double click a model (placed in the middle of t
 | Delete or Backspace | Delete | F5 | Test in game |
 | F2 | Rename (with references) | Ctrl+Shift+L | Level settings |
 | Ctrl+Shift+N | Add object (Models panel) | Ctrl+Shift+D | Dialogue script |
+| A | Select same name (also another spelling) | Q / Shift+Q | Select next touching / all touching |
+| H | Hide the selection in the view (nothing selected: show all) | J / Shift+J | Snap to grid when moving / next grid size |
+| Shift+B | Pull ground (soft brush toward the texture) | S | Spray can (Shift+S brush or area, R roll again) |
+| Ctrl+B | Scrap Book | Ctrl+Shift+B | Add the selection to the Scrap Book |
+
+**Tools of the port's in-game editor** (zax-redone's edit session; the same rules and files): Edit → Align (a row or a column on the last picked object), Replace selection by the clipboard, Paste the clipboard at every point of a polygon; View → Volumes (the radii of the fields, `…Radius`, `Max Distance`, ovals of `X Radius` and `YX Ratio`); Level → Item counter. The **spray can** places decoration at random (the port's sets of jungle and cave models or an own set of models chosen in the Models panel) with a brush or over a dragged rectangle, as static decoration (`Collideable=0`, no name), keeping way points, polygons, triggers and other objects free; each stroke is one undo step, Roll again sprays it anew. The **Scrap Book** keeps groups of objects as files, the same files as the port's in-game Scrap Book (by default its folder: `ScrapBook` in the port's game folder, on the Mac `~/Library/Application Support/Zax/ScrapBook`; File → Settings changes it): add the selection, rename, delete, and place an entry by a click on the map, its names made unique in the level and its references following them.
 
 ## Setup
 

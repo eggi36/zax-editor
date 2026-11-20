@@ -38,8 +38,8 @@ def thumbnail(assets, name: str) -> QIcon | None:
 class GroundCommand(QUndoCommand):
     """Ground grid before/after; ``on_change(box)`` redraws the area."""
 
-    def __init__(self, level: Level, before: np.ndarray, after: np.ndarray, box, on_change):
-        super().__init__(translate('groundtool', 'Paint ground'))
+    def __init__(self, level: Level, before: np.ndarray, after: np.ndarray, box, on_change, text: str | None = None):
+        super().__init__(text or translate('groundtool', 'Paint ground'))
         self.level, self.before, self.after, self.box, self.on_change = level, before, after, box, on_change
         self._first = True
 
@@ -264,6 +264,8 @@ class GroundTool:
         self.grid: np.ndarray | None = None
         self.box = None
         self.cursor: QGraphicsEllipseItem | None = None
+        self.pull = False           # Ground → Pull ground: the soft brush toward the texture (groundedit.pull)
+        self._last = None           # the pull's last dab point
         panel.add_clicked.connect(self.add_textures)
         panel.remove_clicked.connect(self.remove_texture)
         panel.move_clicked.connect(self.move_texture)
@@ -308,16 +310,31 @@ class GroundTool:
         self.before = sc.level.elevations
         self.grid = self.before.copy()
         self.box = None
+        if self.pull:
+            self._last = (int(x), int(y))
+            self.hover(x, y)
+            self._changed(groundedit.pull(self.grid, int(x), int(y), self.panel.brush(), self._target(sc)))
+            return
         self.move(x, y)
+
+    def _target(self, sc) -> int:
+        return groundedit.band_value(self.panel.texture(), len(sc.level.ground_textures))
 
     def move(self, x: float, y: float) -> None:
         self.hover(x, y)
         sc = self.get_scene()
         if self.grid is None or sc is None:
             return
-        value = groundedit.band_value(self.panel.texture(), len(sc.level.ground_textures))
-        box = groundedit.paint(self.grid, x, y, self.panel.brush(), value)
-        if box is None:
+        if self.pull:
+            pts, self._last = groundedit.stroke_points(self._last, (int(x), int(y)))
+            for px, py in pts:
+                self._changed(groundedit.pull(self.grid, px, py, self.panel.brush(), self._target(sc)))
+            return
+        self._changed(groundedit.paint(self.grid, x, y, self.panel.brush(), self._target(sc)))
+
+    def _changed(self, box) -> None:
+        sc = self.get_scene()
+        if box is None or sc is None:
             return
         sc.level.elevations = self.grid
         sc.update_ground(box)
@@ -330,7 +347,8 @@ class GroundTool:
             def on_change(box) -> None:
                 sc.update_ground(box)
                 self.panel.set_level(sc.level, sc.assets)     # usage in the list
-            self.push(GroundCommand(sc.level, self.before, self.grid.copy(), self.box, on_change))
+            self.push(GroundCommand(sc.level, self.before, self.grid.copy(), self.box, on_change,
+                                    translate('groundtool', 'Pull ground') if self.pull else None))
             self.panel.set_level(sc.level, sc.assets)
         self.before = self.grid = self.box = None
 
