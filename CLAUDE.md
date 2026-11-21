@@ -134,7 +134,9 @@ zaxeditor/         desktop editor (PySide6), start: python -m zaxeditor ["Levels
   aligndlg.py      the dialog Edit → Align … (step 44)
   spray.py         the spray can without Qt: the port's sets (model names and weights), its random numbers, the free test
   spraytool.py     the spray can's panel and its tool on the map (brush, area, roll again)
-  scrapfile.py     the Scrap Book's files without Qt (the port's format; write, read, rename, delete, unique names)
+  scrapfile.py     the Scrap Book's files without Qt (the port's format; write, read, rename, delete, unique names);
+                   every write, rename and delete through the game-data guard (outputdir.scrap_read_only: the editor's
+                   read_only, except the port copy's own ScrapBook folder; review 2026-11-21, E2), atomic writes
   scrapbook.py     the Scrap Book's panel (tree, preview, buttons), its folder and the placing tool
   tgaground.py     mod ground textures (Textures/*.tga) for the port's GroundTga + GroundTgaAppend (step 41): the
                    listing in the port's order, the TGAs the port reads, GroundAssets (draws them), the level check

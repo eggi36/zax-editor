@@ -34,8 +34,9 @@ import os
 import re
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Callable, Optional
 
-from zaxtools import textformat as tf
+from zaxtools import safepath, textformat as tf
 from zaxtools.links import MAP_ACTIONS, OTHER_MAP_ACTIONS, REF_KEYS
 
 MAGIC = 'Zax Scrap Book Entry'
@@ -55,8 +56,18 @@ class ScrapError(Exception):
 
 
 # reasons (the panel shows them translated)
-R_NOTHING, R_NAME, R_FOLDER, R_EXISTS, R_TOO_BIG, R_WRITE, R_READ = (
-    'nothing selected', 'invalid name', 'invalid folder', 'exists', 'too large', 'not written', 'not read')
+R_NOTHING, R_NAME, R_FOLDER, R_EXISTS, R_TOO_BIG, R_WRITE, R_READ, R_GAME = (
+    'nothing selected', 'invalid name', 'invalid folder', 'exists', 'too large', 'not written', 'not read',
+    'game data')
+
+# ``guard(path) -> bool``: is ``path`` a file the editor never writes or deletes (the game data,
+# ``outputdir.scrap_read_only``)? Every write, rename and delete below asks it first (review 2026-11-21, E2).
+Guard = Optional[Callable[[Path], bool]]
+
+
+def _check(guard: Guard, *paths: Path) -> None:
+    if guard is not None and any(guard(p) for p in paths):
+        raise ScrapError(R_GAME)
 
 
 @dataclass
@@ -227,25 +238,37 @@ def file_of(root: Path, name: str, folder: str) -> Path:
     return Path(root) / folder[:120] / f'{n[:70]}.txt'
 
 
+def _same(a: Path, b: Path | None) -> bool:
+    """Are ``a`` and ``b`` the same file (on a file system without case: also when only the case differs)?"""
+    if b is None:
+        return False
+    try:
+        return os.path.samefile(a, b)
+    except OSError:
+        return False
+
+
 def _free_file(root: Path, name: str, folder: str, keep: Path | None = None) -> Path:
-    """The entry's file; when another entry's file has that name (the "_" of the characters), "<name> (2)" ..."""
+    """The entry's file; when another entry's file has that name (the "_" of the characters), "<name> (2)" ... up to
+    "(99)"; ScrapError(R_EXISTS) when all are taken (never an existing file of another entry)."""
     path = file_of(root, name, folder)
     i = 2
-    while path.exists() and (keep is None or str(path).lower() != str(keep).lower()) and i < 100:
+    while path.exists() and not _same(path, keep):
+        if i >= 100:
+            raise ScrapError(R_EXISTS)
         path = file_of(root, f'{name[:60]} ({i})', folder)
         i += 1
     return path
 
 
 def _write(path: Path, data: bytes) -> None:
+    """Through a temporary file of its own and os.replace, flushed to the disk (``safepath.atomic_write``)."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(path.name + '.tmp')
-    tmp.write_bytes(data)
-    os.replace(tmp, path)
+    safepath.atomic_write(path, data)
 
 
 def add(root: Path, entries: list[Entry], name: str, folder: str, nodes: list[tf.Node], size: tuple[int, int],
-        origin: str) -> Path:
+        origin: str, guard: Guard = None) -> Path:
     """Write a new entry of ``nodes`` (in this order); ScrapError with the reason when refused."""
     if not nodes:
         raise ScrapError(R_NOTHING)
@@ -260,6 +283,7 @@ def add(root: Path, entries: list[Entry], name: str, folder: str, nodes: list[tf
     if len(data) >= FILE_MAX - 0x1000:
         raise ScrapError(R_TOO_BIG)
     path = _free_file(root, n, f)
+    _check(guard, path)
     try:
         _write(path, data)
     except OSError as e:
@@ -267,8 +291,9 @@ def add(root: Path, entries: list[Entry], name: str, folder: str, nodes: list[tf
     return path
 
 
-def rename(root: Path, entries: list[Entry], entry: Entry, name: str, folder: str) -> Path:
-    """Write the entry again under the new name and folder (the parts' text unchanged), then delete the old file."""
+def rename(root: Path, entries: list[Entry], entry: Entry, name: str, folder: str, guard: Guard = None) -> Path:
+    """Write the entry again under the new name and folder (the parts' text unchanged), then delete the old file
+    (unless it is the same file: a rename of the case only on a file system without case)."""
     n, f = clean(name, False), clean(folder, True)
     if n is None:
         raise ScrapError(R_NAME)
@@ -287,16 +312,19 @@ def rename(root: Path, entries: list[Entry], entry: Entry, name: str, folder: st
             f'Origin={entry.origin[:200]}', f'Parts={parts}']
     data = (tf.NL.join(head) + tf.NL + text[end:]).encode('latin-1')
     path = _free_file(root, n, f, keep=entry.path)
+    _check(guard, path, entry.path)
+    same = _same(path, entry.path)
     try:
         _write(path, data)
     except OSError as e:
         raise ScrapError(R_WRITE) from e
-    if str(path).lower() != str(entry.path).lower():
+    if not same:
         entry.path.unlink(missing_ok=True)
     return path
 
 
-def delete(entry: Entry) -> None:
+def delete(entry: Entry, guard: Guard = None) -> None:
+    _check(guard, entry.path)
     entry.path.unlink(missing_ok=True)
 
 

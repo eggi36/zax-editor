@@ -116,6 +116,38 @@ def test_files(tmp: Path):
                   and b'Name=Renamed\r\nFolder=Own/Other\r\nSize=60,40\r\nOrigin=Test/Level\r\n' in rd, 'rename'))
     scrapfile.delete(scrapfile.find(scrapfile.scan(root), 'Renamed', 'Own/Other'))
     items.append((not newp.exists() and len(scrapfile.scan(root)) == 2, 'delete'))
+    # the game-data guard (review 2026-11-21, E2): add, rename and delete refused, nothing written or deleted
+    deny = lambda _p: True      # noqa: E731
+    before = sorted(q.name for q in root.rglob('*'))
+    for what, call in (('add', lambda: scrapfile.add(root, scrapfile.scan(root), 'G', 'Own', nodes, (0, 0), '', deny)),
+                       ('rename', lambda: scrapfile.rename(root, scrapfile.scan(root), scrapfile.scan(root)[0], 'G',
+                                                          'Own', deny)),
+                       ('delete', lambda: scrapfile.delete(scrapfile.scan(root)[0], deny))):
+        try:
+            call()
+            items.append((False, f'guard refuses {what}'))
+        except scrapfile.ScrapError as e:
+            items.append((str(e) == scrapfile.R_GAME and sorted(q.name for q in root.rglob('*')) == before,
+                          f'guard refuses {what}'))
+    # a rename of the case only keeps one file (E8), on either kind of file system
+    ce = scrapfile.find(scrapfile.scan(root), 'a.b', 'Own')
+    cp = scrapfile.rename(root, scrapfile.scan(root), ce, 'A.B', 'Own')
+    left = [q for q in (root / 'Own').iterdir() if q.name.lower() == 'a_b.txt']
+    items.append((len(left) == 1 and cp.read_bytes().count(b'Name=A.B\r\n') == 1
+                  and scrapfile.find(scrapfile.scan(root), 'A.B', 'Own') is not None, 'rename of the case only'))
+    # every "(n)" taken: refused, never an existing file overwritten (E8)
+    full = tmp / 'sb-full'
+    (full / 'Own').mkdir(parents=True)
+    keep = [full / 'Own' / 'x_y.txt'] + [full / 'Own' / f'x_y ({i}).txt' for i in range(2, 100)]
+    for q in keep:
+        q.write_bytes(b'other')
+    try:
+        scrapfile.add(full, [], 'x;y', 'Own', nodes, (0, 0), '')
+        items.append((False, 'all names taken'))
+    except scrapfile.ScrapError as e:
+        items.append((str(e) == scrapfile.R_EXISTS and all(q.read_bytes() == b'other' for q in keep),
+                      'all names taken'))
+    items.append((not any(q.name.endswith('.tmp') for q in root.rglob('*')), 'no temporary file left'))
     lf = root / 'Own' / 'lf.txt'
     lf.write_bytes(data.replace(b'\r\n', b'\n'))
     items.append((scrapfile.read_entry(lf) is not None and scrapfile.read_entry(lf).parts == 2, 'LF alone read'))

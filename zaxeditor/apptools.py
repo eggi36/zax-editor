@@ -16,7 +16,7 @@ from PySide6.QtWidgets import QDialog, QDialogButtonBox, QDockWidget, QTreeWidge
 from zaxtools.level import LevelPart
 from zaxtools.links import LinkIndex
 
-from . import aligndlg, edittools, msgbox, polyedit, scrapbook, scrapfile
+from . import aligndlg, edittools, msgbox, outputdir, polyedit, scrapbook, scrapfile
 from .i18n import QT_TRANSLATE_NOOP, translate
 from .overlays import VolumeOverlay
 from .parts import AddPartsCommand, RemovePartsCommand, anchor
@@ -551,6 +551,11 @@ class ToolsMixin:
     def _scrap_root(self):
         return scrapbook.folder(self.settings)
 
+    def _scrap_guard(self, path) -> bool:
+        """Is ``path`` a Scrap Book file the editor must not write or delete (game data; ``outputdir.scrap_read_only``)?"""
+        ds = self.ds
+        return outputdir.scrap_read_only(path, ds.root if ds else None, ds.language_pack if ds else None)
+
     def choose_scrap_folder(self) -> None:
         """File → Settings → Scrap Book folder: a folder of one's own (shared with the port only when it is the port's
         ``[Port] ScrapBookFolder``)."""
@@ -588,7 +593,8 @@ class ToolsMixin:
             if rects else (0, 0)
         entries = self.scrap_panel.entries if root == self._scrap_root() else scrapfile.scan(root)
         try:
-            path = scrapfile.add(root, entries, name, folder, [p.node for p in parts], size, self._origin())
+            path = scrapfile.add(root, entries, name, folder, [p.node for p in parts], size, self._origin(),
+                                 self._scrap_guard)
         except scrapfile.ScrapError as e:
             msgbox.warning(self, translate('apptools', 'Scrap Book'),
                            translate('apptools', 'Not added: {reason}').format(reason=scrapbook.reason(e)))
@@ -619,7 +625,7 @@ class ToolsMixin:
             return
         try:
             path = scrapfile.rename(self._scrap_root(), self.scrap_panel.entries, entry, dlg.name.text(),
-                                    dlg.folder.text())
+                                    dlg.folder.text(), self._scrap_guard)
         except scrapfile.ScrapError as e:
             msgbox.warning(self, translate('apptools', 'Scrap Book'),
                            translate('apptools', 'Not renamed: {reason}').format(reason=scrapbook.reason(e)))
@@ -632,7 +638,12 @@ class ToolsMixin:
                                                   '{file}').format(name=entry.key, file=entry.path))
         if r != msgbox.QMessageBox.Yes:
             return
-        scrapfile.delete(entry)
+        try:
+            scrapfile.delete(entry, self._scrap_guard)
+        except scrapfile.ScrapError as e:
+            msgbox.warning(self, translate('apptools', 'Scrap Book'),
+                           translate('apptools', 'Not deleted: {reason}').format(reason=scrapbook.reason(e)))
+            return
         self.scrap_panel.rescan()
 
     def arm_scrap(self, entry: scrapfile.Entry) -> None:

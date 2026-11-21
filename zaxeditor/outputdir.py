@@ -67,8 +67,23 @@ def port_data(path: str | os.PathLike) -> Path | None:
 
 
 def _marks_game(folder: Path) -> bool:
-    """Does ``folder`` hold Zax.exe, Data.dat or a language pack (``zaxtools.safepath``'s marks of a game)?"""
-    return any(n in safepath.GAME_FILES or n.endswith(safepath.PACK_SUFFIX) for n in _names(folder))
+    """Is ``folder`` a game folder (``zaxtools.safepath.marks_game``: Zax.exe, the game's Data.dat, or a Data.dat next
+    to a language pack or the port's marker)?"""
+    return safepath.marks_game(folder)
+
+
+PORT_SCRAPBOOK = 'ScrapBook'    # the port's Scrap Book in its copy ([Port] ScrapBookFolder default, scrapfile.FOLDER_NAME)
+
+
+def port_scrapbook(path: str | os.PathLike) -> bool:
+    """Does ``path`` lie in the Scrap Book folder of the port's copy (``<copy>/ScrapBook``), the one folder of the copy
+    besides its Data folder that the editor writes (its Scrap Book entries)? Not when the copy lies in another
+    installation (as ``port_data``)."""
+    p = Path(path).expanduser().resolve()
+    for book in p.parents:
+        if book.name.lower() == PORT_SCRAPBOOK.lower() and is_port_copy(book.parent):
+            return not any(_marks_game(f) for f in book.parent.parents)
+    return False
 
 
 def port_output(folder: str | os.PathLike) -> Path | None:
@@ -142,13 +157,23 @@ def _in_workspace(path: str | os.PathLike) -> bool:
 def read_only(path: str | os.PathLike, data: str | os.PathLike | None, pack: str | os.PathLike | None) -> bool:
     """Is ``path`` a file of a game installation that the editor never writes or deletes: inside the configured game
     data (``data``: the folder "Data", or the Data.dat, whose folder counts), the folder of the language pack, the
-    workspace's gamedata folder, or below any folder holding Zax.exe, Data.dat or a *.RED (another edition, an
+    workspace's gamedata folder, or in or below any game folder (``safepath.marks_game``: another edition, an
     unpacked DATA of a game folder, a VM share)? The Data folder of the port's copy (``port_data``) is not: the editor
     may write there (outside the workspace's gamedata folder), as into any output folder."""
     if port_data(path) is not None and not _in_workspace(path):
         return False
     roots = [r for r in (data_folder(data), data_folder(pack)) if r is not None] + _workspace_game_data()
     return safepath.is_game_data(path, roots)
+
+
+def scrap_read_only(path: str | os.PathLike, data: str | os.PathLike | None,
+                    pack: str | os.PathLike | None) -> bool:
+    """``read_only`` for a Scrap Book file: the same game-data guard, except the Scrap Book folder of the port's copy
+    (``port_scrapbook``, the default the editor shares with the port), unless it lies in the workspace's gamedata
+    folder (review 2026-11-21, E2)."""
+    if port_scrapbook(path) and not _in_workspace(path):
+        return False
+    return read_only(path, data, pack)
 
 
 def writable(folder: Path) -> str | None:

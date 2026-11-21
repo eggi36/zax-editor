@@ -36,7 +36,9 @@ REASONS = {scrapfile.R_NOTHING: lambda: translate('scrapbook', 'nothing selected
            scrapfile.R_EXISTS: lambda: translate('scrapbook', 'an entry of that name exists in that folder'),
            scrapfile.R_TOO_BIG: lambda: translate('scrapbook', 'too large'),
            scrapfile.R_WRITE: lambda: translate('scrapbook', 'the file could not be written'),
-           scrapfile.R_READ: lambda: translate('scrapbook', 'the entry could not be read')}
+           scrapfile.R_READ: lambda: translate('scrapbook', 'the entry could not be read'),
+           scrapfile.R_GAME: lambda: translate('scrapbook', 'the folder belongs to the game data, which the editor '
+                                                            'never changes')}
 
 
 def reason(e: scrapfile.ScrapError) -> str:

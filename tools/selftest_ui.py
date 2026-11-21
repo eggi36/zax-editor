@@ -238,6 +238,17 @@ def _check_write_guards(report):
                        not outputdir.read_only(pdata / 'Levels' / 'x.zax', str(port / 'DATA.dat'), None),
                        outputdir.read_only(port / 'DATA.dat', str(port / 'DATA.dat'), None),
                        outputdir.read_only(port / 'Zax-Data.bin', None, None)]
+            # the Scrap Book (review 2026-11-21, E2): the copy's own ScrapBook folder may be written, the copy and any
+            # installation otherwise not; an unrelated data.dat makes no game folder (E4)
+            other = t / 'docs'
+            (other / 'Out').mkdir(parents=True)
+            (other / 'data.dat').write_bytes(b'another program')
+            checks += [not outputdir.scrap_read_only(port / 'ScrapBook' / 'Own' / 'x.txt', None, None),
+                       outputdir.read_only(port / 'ScrapBook' / 'Own' / 'x.txt', None, None),
+                       outputdir.scrap_read_only(port / 'Other' / 'x.txt', None, None),
+                       outputdir.scrap_read_only(game / 'ScrapBook' / 'x.txt', None, None),
+                       not outputdir.scrap_read_only(other / 'Out' / 'x.txt', None, None),
+                       outputdir.problem(other / 'Out', None, None) is None]
             pwin = Win(pdata)
             pwin.source = ('file', str(pdata / 'Levels' / 'x.zax'))
             checks += [not pwin._game_file(), pwin._target() == pdata / 'Levels' / 'x.zax']

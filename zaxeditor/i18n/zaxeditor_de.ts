@@ -1960,6 +1960,11 @@ Trotzdem löschen?</translation>
     </message>
     <message>
         <location filename="../../zaxeditor/apptools.py"/>
+        <source>Not deleted: {reason}</source>
+        <translation>Nicht gelöscht: {reason}</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/apptools.py"/>
         <source>“{name}”: click on the map to place it (Shift + click: place it again, Esc: stop)</source>
         <translation>„{name}“: auf die Karte klicken, um ihn zu platzieren (Umschalt + Klick: noch einmal platzieren, Esc: aufhören)</translation>
     </message>
@@ -12708,6 +12713,11 @@ zu wechseln. Die genannten Namen sind Objekte jenes Levels.</translation>
         <location filename="../../zaxeditor/scrapbook.py"/>
         <source>the entry could not be read</source>
         <translation>der Eintrag ließ sich nicht lesen</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/scrapbook.py"/>
+        <source>the folder belongs to the game data, which the editor never changes</source>
+        <translation>der Ordner gehört zu den Spieldaten, die der Editor nie verändert</translation>
     </message>
     <message>
         <location filename="../../zaxeditor/scrapbook.py"/>
