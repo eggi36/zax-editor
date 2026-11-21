@@ -8,7 +8,7 @@ import threading
 import zipfile
 from pathlib import Path
 
-from PySide6.QtCore import (QEvent, QPointF, QRectF, QSize, QSettings, QStandardPaths, Qt, QTimer,
+from PySide6.QtCore import (QEvent, QPointF, QRectF, QSize, QStandardPaths, Qt, QTimer,
                             qInstallMessageHandler)
 from PySide6.QtGui import QAction, QActionGroup, QBrush, QColor, QCursor, QKeySequence, QPainter, QUndoStack
 from PySide6.QtWidgets import (QApplication, QDialog, QDialogButtonBox, QDockWidget, QFileDialog,
@@ -31,6 +31,7 @@ from zaxtools import levelcheck
 from zaxtools import rules as rules_txt
 
 from . import default_output, i18n, macos, msgbox, outputdir, package_root
+from . import settings as editor_settings
 from .i18n import QT_TRANSLATE_NOOP, translate
 from .models import MIME, ModelBrowser
 from .parts import AddPartsCommand, ChildListCommand, NodeFieldsCommand, RemovePartsCommand, anchor, copies
@@ -356,7 +357,7 @@ class LevelDialog(QDialog):
 class MainWindow(ToolsMixin, QMainWindow):
     def __init__(self):
         super().__init__()
-        self.settings = QSettings(APP, APP)
+        self.settings = editor_settings(APP)
         QApplication.instance().applicationStateChanged.connect(self._pause_animations)
         self.ds: DataSource | None = None
         self.assets: Assets | None = None
@@ -2473,7 +2474,7 @@ def main(argv=None) -> int:
     app.setWindowIcon(app_icon())
     follow_theme(app)
     # UI language (Window → Language, applied at the start): the editor's texts and Qt's own buttons
-    i18n.install(app, i18n.resolve(i18n.chosen(QSettings(APP, APP))))
+    i18n.install(app, i18n.resolve(i18n.chosen(editor_settings(APP))))
     w = MainWindow()
     w.show()
     args = app.arguments()[1:]

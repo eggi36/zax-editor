@@ -19,7 +19,7 @@ import zipfile
 from pathlib import Path
 
 import numpy as np
-from PySide6.QtCore import QElapsedTimer, QPointF, QRectF, QSettings, QStandardPaths, Qt, QTimer, Signal
+from PySide6.QtCore import QElapsedTimer, QPointF, QRectF, QStandardPaths, Qt, QTimer, Signal
 from PySide6.QtGui import QAction, QActionGroup, QBrush, QColor, QKeySequence, QPainter, QPen, QPolygonF
 from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDockWidget, QFileDialog, QGridLayout,
                                QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QMainWindow, QSlider,
@@ -36,6 +36,7 @@ from zaxtools.modelhead import DecodeError, ModelHead
 from zaxtools.render import Assets
 
 from . import default_output, i18n, msgbox, outputdir, tgaground
+from . import settings as editor_settings
 from .i18n import QT_TRANSLATE_NOOP, translate
 from .icons import app_icon, follow_theme, set_icon, style_splitter
 from .props import PropertyPanel
@@ -329,7 +330,7 @@ class ViewerWindow(QMainWindow):
     def __init__(self, ds: DataSource | None = None, catalog: Catalog | None = None, schema: Schema | None = None,
                  cache_dir: Path | None = None, exe: Path | None = None):
         super().__init__()
-        self.settings = QSettings(APP, APP)
+        self.settings = editor_settings(APP)
         self.ds = ds
         self.catalog = catalog
         self.schema = schema
@@ -1355,7 +1356,7 @@ def main(argv=None) -> int:
     app.setApplicationName(APP)
     app.setWindowIcon(app_icon())
     follow_theme(app)
-    i18n.install(app, i18n.resolve(i18n.chosen(QSettings(APP, APP))))
+    i18n.install(app, i18n.resolve(i18n.chosen(editor_settings(APP))))
     w = ViewerWindow()
     w.show()
     if w.data_source() is None:

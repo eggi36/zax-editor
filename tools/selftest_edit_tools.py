@@ -405,10 +405,10 @@ class Win:
     """The main window in a temporary world."""
 
     def __init__(self, data: str, tmp: Path):
-        from PySide6.QtCore import QSettings
         from PySide6.QtWidgets import QApplication
-        QSettings.setDefaultFormat(QSettings.IniFormat)
-        QSettings.setPath(QSettings.IniFormat, QSettings.UserScope, str(tmp / 'settings'))
+        # the editor's settings in a temporary INI file (zaxeditor.settings); QSettings.setDefaultFormat would not
+        # reach QSettings(org, app) and the user's own settings would be written (review 5, P63-1)
+        os.environ[zaxeditor.SETTINGS_ENV] = str(tmp / 'settings' / 'Zax-Editor.ini')
         self.app = QApplication.instance() or QApplication([])
         from zaxeditor import app as appmod
         from zaxeditor import msgbox
@@ -423,7 +423,8 @@ class Win:
         for f in glob.glob(str(user_cache / '*.json')):       # read only: copied
             shutil.copy(f, cache)
         appmod.MainWindow.cache_dir = lambda _self: cache
-        s = QSettings(appmod.APP, appmod.APP)
+        s = zaxeditor.settings(appmod.APP)
+        assert s.fileName() == os.environ[zaxeditor.SETTINGS_ENV], s.fileName()
         s.setValue('data', data)
         s.setValue('output', str(tmp / 'out'))
         s.setValue('scrapbook_folder', str(tmp / 'ScrapBook'))
@@ -933,6 +934,7 @@ def main():
     a = ap.parse_args()
     with tempfile.TemporaryDirectory() as t:
         tmp = Path(t)
+        os.environ[zaxeditor.SETTINGS_ENV] = str(tmp / 'settings' / 'Zax-Editor.ini')   # never the user's settings
         test_files(tmp)
         test_rules()
         data = find_data(a.data)
