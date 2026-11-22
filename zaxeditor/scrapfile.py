@@ -142,7 +142,10 @@ def header(text: str) -> dict[str, str]:
 
 
 def parts_of(data: bytes) -> list[tf.Node]:
-    """The entry's parts as ``Level Part`` nodes, ready for a level (default indentation)."""
+    """The entry's parts as ``Level Part`` nodes, ready for a level (default indentation). ValueError for a text that
+    is no entry (unbalanced braces, too long)."""
+    if len(data) >= FILE_MAX:
+        raise ValueError(f'the file is larger than {FILE_MAX} bytes')
     doc = tf.loads(_text(data))
     out = []
     for c in doc.children:
@@ -169,11 +172,14 @@ def read_entry(path: Path) -> Entry | None:
     h = header(text)
     if MAGIC not in h:
         return None
+    try:
+        parts = sum(1 for c in tf.loads(text).children if isinstance(c, tf.Node) and c.key is None)
+    except ValueError:      # a cut-off or hand-edited entry: skipped, never stops the scan (or the editor's start)
+        return None
     name = (h.get('Name') or path.stem).replace('/', '_').replace('\\', '_')
     folder = h.get('Folder') or DEFAULT_FOLDER
     size = h.get('Size', '')
     w, _, hh = size.partition(',')
-    parts = sum(1 for c in tf.loads(text).children if isinstance(c, tf.Node) and c.key is None)
     return Entry(name, folder, path, _int(w), _int(hh) if hh else 0, h.get('Origin', ''), parts)
 
 
@@ -307,7 +313,10 @@ def rename(root: Path, entries: list[Entry], entry: Entry, name: str, folder: st
     except OSError as e:
         raise ScrapError(R_READ) from e
     end = _header_end(text)
-    parts = sum(1 for c in tf.loads(text).children if isinstance(c, tf.Node) and c.key is None)
+    try:
+        parts = sum(1 for c in tf.loads(text).children if isinstance(c, tf.Node) and c.key is None)
+    except ValueError as e:
+        raise ScrapError(R_READ) from e
     head = [f'{MAGIC}={VERSION}', f'Name={n}', f'Folder={f}', f'Size={entry.w},{entry.h}',
             f'Origin={entry.origin[:200]}', f'Parts={parts}']
     data = (tf.NL.join(head) + tf.NL + text[end:]).encode('latin-1')
@@ -369,11 +378,15 @@ def unique_names(nodes: list[tf.Node], taken) -> tuple[dict[str, str], int]:
         m = re.search(r'_(\d{1,5})$', old)
         if m and m.start() > 0:
             base, k = old[:m.start()], int(m.group(1)) + 1
+        cand = None
         while k < 100000:
-            cand = f'{base[:110]}_{k}'
-            if not taken(cand) and not by_group(cand, i):
+            c = f'{base[:110]}_{k}'
+            if not taken(c) and not by_group(c, i):
+                cand = c
                 break
             k += 1
+        if cand is None:        # no free number below 100000 (e.g. "X_99999"): the old name stays, as the port does
+            continue
         now[i], changed[i] = cand, True
     renames = {o: n for o, n, c in zip(olds, now, changed) if c}
     if not renames:

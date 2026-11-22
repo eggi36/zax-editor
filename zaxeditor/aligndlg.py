@@ -81,10 +81,12 @@ class AlignDialog(QDialog):
         self.snap.setEnabled(m != 'row_column')
 
     def choice(self) -> tuple[str, str, bool]:
-        """(mode, reference, snap), remembered."""
-        c = (self.mode(), edittools.REF_BOUNDS if self.ref_bounds.isChecked() else edittools.REF_LAST,
-             self.snap.isChecked())
-        self.settings.setValue(SETTING_MODE, c[0])
-        self.settings.setValue(SETTING_REF, c[1])
-        self.settings.setValue(SETTING_SNAP, c[2])
-        return c
+        """(mode, reference, snap) as they apply to the mode: a disabled box counts as off, a disabled reference as
+        the last picked object (review 5, P64-6). The boxes' own states are remembered as shown."""
+        ref = edittools.REF_BOUNDS if self.ref_bounds.isChecked() else edittools.REF_LAST
+        snap = self.snap.isChecked()
+        self.settings.setValue(SETTING_MODE, self.mode())
+        self.settings.setValue(SETTING_REF, ref)
+        self.settings.setValue(SETTING_SNAP, snap)
+        return (self.mode(), ref if self.ref_bounds.isEnabled() else edittools.REF_LAST,
+                snap and self.snap.isEnabled())

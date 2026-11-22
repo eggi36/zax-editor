@@ -177,10 +177,25 @@ class RulesDialog(QDialog):
         self._update_source()
         return True
 
+    def _may_close(self) -> bool:
+        """Unsaved changes: Save / Discard / Cancel; False = stay open."""
+        if self.undo.isClean():
+            return True
+        r = msgbox.ask_save(self, self.windowTitle(), translate('rulesdlg', 'Save the changed Rules.txt?'))
+        return not (r == QMessageBox.Cancel or r == QMessageBox.Save and not self.save())
+
+    def reject(self):
+        # Esc (and Cmd+. on macOS) close a dialog through reject() without a close event: the same question
+        # (review 5, P68-1); from closeEvent it was asked already
+        if getattr(self, '_closing', False) or self._may_close():
+            super().reject()
+
     def closeEvent(self, e):
-        if not self.undo.isClean():
-            r = msgbox.ask_save(self, self.windowTitle(), translate('rulesdlg', 'Save the changed Rules.txt?'))
-            if r == QMessageBox.Cancel or r == QMessageBox.Save and not self.save():
-                e.ignore()
-                return
-        super().closeEvent(e)
+        if not self._may_close():
+            e.ignore()
+            return
+        self._closing = True
+        try:
+            super().closeEvent(e)
+        finally:
+            self._closing = False

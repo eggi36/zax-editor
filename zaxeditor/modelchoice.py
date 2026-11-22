@@ -16,7 +16,8 @@ class ModelChoice(QDialog):
         super().__init__(parent)
         self.setWindowTitle(title)
         self.resize(520, 480)
-        self.first, self.rest, self.show_rest = list(models), [m for m in rest if m not in set(models)], show_rest
+        first = set(models)
+        self.first, self.rest, self.show_rest = list(models), [m for m in rest if m not in first], show_rest
         lay = QVBoxLayout(self)
         label = QLabel(text)
         label.setWordWrap(True)

@@ -352,6 +352,18 @@ class GroundTool:
             self.panel.set_level(sc.level, sc.assets)
         self.before = self.grid = self.box = None
 
+    def abandon(self) -> None:
+        """Undo/Redo pressed during the stroke (``MapView.abandon_stroke``): the stroke is dropped, not pushed later
+        over the undone state. Its painting is taken back if the level still holds it."""
+        sc = self.get_scene()
+        if self.grid is not None and sc is not None:
+            if sc.level.elevations is self.grid:
+                sc.level.elevations = self.before
+            if self.box is not None:
+                sc.update_ground(self.box)
+            self.panel.set_level(sc.level, sc.assets)
+        self.before = self.grid = self.box = None
+
     # --- Texture list --------------------------------------------------------------
     def _change(self, text: str, names: list[str], mapping: list[int], row: int) -> None:
         """New list ``names``; ``mapping[i]`` = new index of the former texture i."""

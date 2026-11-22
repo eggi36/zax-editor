@@ -5,7 +5,6 @@ import copy
 import os
 import sys
 import threading
-import zipfile
 from pathlib import Path
 
 from PySide6.QtCore import (QEvent, QPointF, QRectF, QSize, QStandardPaths, Qt, QTimer,
@@ -44,6 +43,7 @@ from .levelsettings import LevelSettingsPanel
 from .rulesdlg import RulesDialog
 from .waynet import WayNetwork
 from .dialogue import DialoguePanel
+from . import gametest
 from .gametest import GameTest
 from . import polyedit
 from .groundtool import GroundPanel, GroundTool
@@ -84,6 +84,7 @@ class MapView(QGraphicsView):
         self.draw_cls = ''
         self.on_drawn = None                    # (class, points) when finished
         self.tool = None                        # tool with hover/press/move/release (ground painting)
+        self.tool_pressed = False               # the left button went down on the map with the tool (a stroke)
         self._pan = None                        # last mouse position while panning (middle button)
         self._child_drag = None                 # (ChildItem, scene point, item position) while Alt-dragging
         self.last_click: QPointF | None = None  # the scene point of the last left click
@@ -99,8 +100,8 @@ class MapView(QGraphicsView):
         there stays put. Computed here because AnchorUnderMouse only updates the mouse position
         on mouse moves, and several wheel steps would otherwise shift the view."""
         s = self.transform().m11() * f
-        if not 0.05 <= s <= 8:
-            return
+        if (s < 0.05 and f < 1) or (s > 8 and f > 1):
+            return          # only moving further out of the range is refused ("Whole level" may lie below 0.05)
         vp = self.viewport()
         if at is None:
             at = QPointF(vp.width() / 2, vp.height() / 2)
@@ -164,8 +165,25 @@ class MapView(QGraphicsView):
             return True
         return super().viewportEvent(e)
 
+    def end_stroke(self) -> None:
+        """Finish a stroke whose button is still held (one undo step), before the tool, the level or the undo stack
+        changes under it (Esc, S, another tool, Open, New, Close)."""
+        if self.tool is not None and self.tool_pressed:
+            self.tool_pressed = False
+            self.tool.release()
+
+    def abandon_stroke(self) -> None:
+        """Undo or Redo while the button is held: the open stroke is dropped (its changes go, the undone step stays
+        undone) instead of being pushed later over the undone state."""
+        if self.tool is not None and self.tool_pressed:
+            self.tool_pressed = False
+            abandon = getattr(self.tool, 'abandon', None)
+            if abandon is not None:
+                abandon()
+
     def set_tool(self, tool) -> None:
         if self.tool is not None:
+            self.end_stroke()
             self.tool.deactivate()
         self.tool = tool
         self.setDragMode(QGraphicsView.NoDrag if tool else QGraphicsView.RubberBandDrag)
@@ -206,6 +224,7 @@ class MapView(QGraphicsView):
             return
         if self.tool is not None:
             if e.button() == Qt.LeftButton:
+                self.tool_pressed = False
                 self.tool.release()
             return
         if self._child_drag is not None:
@@ -254,6 +273,7 @@ class MapView(QGraphicsView):
         if self.tool is not None and self.draw is None:
             if e.button() == Qt.LeftButton:
                 p = self.mapToScene(e.position().toPoint())
+                self.tool_pressed = True
                 self.tool.press(p.x(), p.y(), bool(e.modifiers() & Qt.AltModifier))
             return
         if self.draw is not None:
@@ -372,6 +392,9 @@ class MainWindow(ToolsMixin, QMainWindow):
         self.start_level: str | None = None            # enter into Rules.txt when saving
         self._surface_choice: dict | None = None        # last choice in the "draw polygon" dialog
         self.undo = QUndoStack(self)
+        self.edit_gen = 0                               # bumped on every undo stack change and level load
+        self.undo.indexChanged.connect(self._bump_edit_gen)
+        self.undo.indexChanged.connect(lambda _i: self.view.abandon_stroke())   # Undo/Redo during a held stroke
         self.undo.cleanChanged.connect(self._update_title)
         self.undo.indexChanged.connect(lambda _i: self._update_links())
         self.waynet = WayNetwork(lambda t: self.statusBar().showMessage(t, 6000))   # View -> Way point network
@@ -747,9 +770,10 @@ class MainWindow(ToolsMixin, QMainWindow):
         act(m, translate('app', 'Rules.txt (start level, game windows) …'), self.edit_rules)
         act(m, translate('app', 'Dialogue script …'), self.show_dialogue, 'Ctrl+Shift+D')
         self._build_level_tools_menu(m, act)
-        m.addSeparator()
-        act(m, translate('app', 'Test in game'), self.game_test.run, 'F5')
-        act(m, translate('app', 'Test in game – settings …'), self.game_test.settings_dialog)
+        if gametest.available():        # only in the workspace with the private test harness, never in a package
+            m.addSeparator()
+            act(m, translate('app', 'Test in game'), self.game_test.run, 'F5')
+            act(m, translate('app', 'Test in game – settings …'), self.game_test.settings_dialog)
 
         # Window: the panels, the UI language
         m = self.menuBar().addMenu(translate('app', 'Window'))
@@ -838,7 +862,7 @@ class MainWindow(ToolsMixin, QMainWindow):
         QApplication.setOverrideCursor(Qt.WaitCursor)
         try:
             ds = DataSource(path, pack)
-        except (OSError, ValueError, zipfile.BadZipFile) as e:
+        except Exception as e:          # noqa: BLE001 - also unsupported zip variants (NotImplementedError, …)
             QApplication.restoreOverrideCursor()
             msgbox.warning(self, APP, translate('app', 'Game data not readable:\n{path}\n\n{error}').format(
                 path=path, error=e))
@@ -858,7 +882,23 @@ class MainWindow(ToolsMixin, QMainWindow):
         self.props.ds = self.ds
         self.settings.setValue('data', path)
         self._load_catalog()
+        self._reopen_level()
         return True
+
+    def _reopen_level(self) -> None:
+        """After other game data or another language pack: the open level is shown again from its current text, so
+        its map, settings and ground panel use the new data (review 5, P65-7). Its undo history ends there; changes
+        not saved stay marked as such."""
+        if self.level is None or self.source is None:
+            return
+        dirty, start = not self.undo.isClean(), self.start_level
+        if self.load(self.level.to_bytes(), self.source):
+            self.start_level = start
+            if dirty:
+                self.undo.resetClean()
+                self._update_title()
+            self.statusBar().showMessage(translate('app', 'The open level was shown again with the new game data '
+                                                          '(its undo history starts anew).'), 8000)
 
     def cache_dir(self) -> Path:
         return Path(QStandardPaths.writableLocation(QStandardPaths.GenericCacheLocation)) / APP
@@ -908,6 +948,9 @@ class MainWindow(ToolsMixin, QMainWindow):
     def _catalog_ready(self, catalog: Catalog, schema: Schema | None) -> None:
         self.catalog = catalog
         self.props.schema = schema
+        # the Level settings panel too (it got the schema only when a level was loaded: review 5, P67-1)
+        self.level_settings.schema, self.level_settings.ds = schema, self.ds
+        self.level_settings.refresh()
         self.assets.own_roots = self.output_roots()
         if self.output_dir() is not None:
             self.catalog.add_own(self.output_dir(), self.props.schema)
@@ -1134,7 +1177,7 @@ class MainWindow(ToolsMixin, QMainWindow):
     def set_output(self, path: str | os.PathLike) -> bool:
         """Make ``path`` the output folder (setting ``output``), after the checks of ``outputdir.problem``: not
         inside the editor's package, not inside the game data, writable. False with a message otherwise."""
-        why = outputdir.problem(path, self._data_path(), package_root())
+        why = outputdir.problem(path, self._data_path(), package_root(), self.settings.value('language_pack') or None)
         if why is not None:
             msgbox.warning(self, APP, why)
             return False
@@ -1172,14 +1215,26 @@ class MainWindow(ToolsMixin, QMainWindow):
 
     def open_level_dialog(self) -> None:
         ds = self.data_source()
+        self.view.end_stroke()
         if ds is None or not self.maybe_discard():
             return
         dlg = LevelDialog(self, ds.list('Levels/', '.zax'))
         if dlg.exec() and dlg.selected():
-            self.load(ds.read(dlg.selected()), ('data', dlg.selected()))
+            self.read_and_load(lambda: ds.read(dlg.selected()), ('data', dlg.selected()))
+
+    def read_and_load(self, read, source: tuple[str, str]) -> bool:
+        """``load`` the bytes ``read()`` gives; a file that cannot be read is reported, not raised."""
+        try:
+            data = read()
+        except (OSError, ValueError, KeyError) as e:
+            msgbox.warning(self, APP, translate('app', 'The level could not be read:\n{path}\n\n{error}').format(
+                path=source[1], error=e))
+            return False
+        return self.load(data, source)
 
     def new_level(self) -> None:
         ds = self.data_source()
+        self.view.end_stroke()
         if ds is None or not self.maybe_discard():
             return
         dlg = NewLevelDialog(self, self.assets)
@@ -1197,7 +1252,8 @@ class MainWindow(ToolsMixin, QMainWindow):
                                             'anyway?').format(path=target),
                 QMessageBox.Yes | QMessageBox.Cancel) != QMessageBox.Yes:
             return
-        self.load(dlg.build().to_bytes(), ('data', rel))
+        if not self.load(dlg.build().to_bytes(), ('data', rel)):
+            return
         self.start_level = self.level.partial_file_name if dlg.rules.isChecked() else None
         self.undo.resetClean()                             # new: not saved yet
         self._update_title()
@@ -1205,19 +1261,22 @@ class MainWindow(ToolsMixin, QMainWindow):
                                                       'browser, draw a way point area – then save'), 10000)
 
     def open_file_dialog(self) -> None:
+        self.view.end_stroke()
         if self.data_source() is None or not self.maybe_discard():
             return
         path, _ = QFileDialog.getOpenFileName(self, translate('app', 'Open level file'), str(self.output_dir() or ''),
                                               translate('app', 'Zax level (*.zax)'))
         if path:
-            self.load(Path(path).read_bytes(), ('file', path))
+            self.read_and_load(Path(path).read_bytes, ('file', path))
 
     def _game_file(self) -> bool:
         """The open level is a file of a game installation (File → Open level file): saving goes to the output
         folder, never back into it."""
         return bool(self.source) and self.source[0] == 'file' and self._inside_data(Path(self.source[1]))
 
-    def load(self, data: bytes, source: tuple[str, str]) -> None:
+    def load(self, data: bytes, source: tuple[str, str]) -> bool:
+        """Show the level ``data``; False with a message when it cannot be read as a level (the open one stays)."""
+        self.view.end_stroke()          # a held stroke belongs to the level it was painted on (its undo stack)
         QApplication.setOverrideCursor(Qt.WaitCursor)
         self.statusBar().showMessage(translate('app', 'Loading level …'))
         QApplication.processEvents()
@@ -1233,8 +1292,14 @@ class MainWindow(ToolsMixin, QMainWindow):
             scene.show_children = self.children_action.isChecked()
             scene.apply_filters()
             scene.set_animate_models(self.anim_action.isChecked())
+        except Exception as e:      # noqa: BLE001 - a broken or foreign file: a message, the open level stays
+            self.statusBar().clearMessage()
+            msgbox.warning(self, APP, translate('app', 'The level could not be opened:\n{path}\n\n{error}').format(
+                path=source[1], error=f'{type(e).__name__}: {e}'))
+            return False
         finally:
             QApplication.restoreOverrideCursor()
+        self._tools_off()               # before the scene and the undo stack change (review 5, P65-1)
         self.overlay.clear()
         self.ai_overlay.clear()
         if self.scene is not None:
@@ -1244,8 +1309,8 @@ class MainWindow(ToolsMixin, QMainWindow):
         self._links = None
         self.start_level = None
         self.undo.clear()
+        self._bump_edit_gen()
         self.view.cancel_drawing()
-        self._tools_off()
         self._sel_order = []
         self.volume_overlay.clear()
         self.view.setScene(scene)
@@ -1269,6 +1334,7 @@ class MainWindow(ToolsMixin, QMainWindow):
             msg += ' – ' + translate('app', 'a file of the game data: it is read only, saving writes into the output '
                                             'folder')
         self.statusBar().showMessage(msg, 8000)
+        return True
 
     def fit(self) -> None:
         if self.scene:
@@ -1286,7 +1352,15 @@ class MainWindow(ToolsMixin, QMainWindow):
                 return Path(ref)
             ref = _data_relative(Path(ref))     # a file of a game installation: into the output folder, as 'data'
         out = self.need_output() if ask else self.output_dir()
-        return out / ref if out is not None else None
+        if out is None:
+            return None
+        try:        # an entry name like "Levels/../…" of a modded archive must not leave the output folder
+            return safepath.join_inside(out, ref)
+        except ValueError as e:
+            if ask:
+                msgbox.warning(self, APP, translate('app', 'The level is not saved: its name “{name}” cannot be used '
+                                                           'below the output folder ({why}).').format(name=ref, why=e))
+            return None
 
     def save(self) -> bool:
         t = self._target(ask=True)
@@ -1326,7 +1400,12 @@ class MainWindow(ToolsMixin, QMainWindow):
             msgbox.warning(self, APP, translate('app', 'Cannot be saved: characters outside Latin-1 ({error}).').format(
                 error=e))
             return False
-        target.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            target.parent.mkdir(parents=True, exist_ok=True)
+        except OSError as e:
+            msgbox.warning(self, APP, translate('app', 'Cannot be saved: {error}').format(error=e))
+            return False
+        self._save_errors: list[str] = []       # companions not written (way, mini map, Rules.txt): told, not raised
         rel = self.source[1] if self.source and self.source[0] == 'data' else _data_relative(target)
         port = outputdir.port_data(target) is not None
         if port:    # the running port reloads when the level changes: its .way and mini map are written before it
@@ -1338,19 +1417,21 @@ class MainWindow(ToolsMixin, QMainWindow):
             return False
         self.undo.setClean()
         if port:
-            return self._written_port(target, rel, quiet, notes, why)
+            return self._written_port(target, rel, quiet, notes + self._save_errors, why)
         way = target.with_suffix('.way').name
         win = lambda p: 'DATA\\' + Path(p).as_posix().replace('/', chr(92))
         steps = [translate('app', 'Copy the file to {path}.').format(path=win(rel))]
-        if self._write_way(target):
+        if self._guarded(translate('app', 'the way points (.way)'), self._write_way, target):
             steps.append(translate('app', 'Copy “{file}” next to it (the way points as the game builds '
                                           'them).').format(file=way))
         elif self.ds.exists(str(Path(rel).with_suffix('.way'))):
             steps.append(translate('app', 'Delete “{file}” there – the game rebuilds the way points when '
                                           'loading.').format(file=way))
-        root, why = self._companion_root(target)
-        mm = self._write_minimap(root) if root is not None else None
-        gm = self._game_minimap(root) if root is not None else None
+        root, why = self._companion_root(target, rel)
+        mm = gm = None
+        if root is not None:
+            mm = self._guarded(translate('app', 'the mini map'), self._write_minimap, root)
+            gm = self._guarded(translate('app', 'the mini map placeholders'), self._game_minimap, root)
         wants_rules = bool(self.start_level and self.start_level == self.level.partial_file_name)
         if why and (self.minimap_action.isChecked() or self.minimap_game_action.isChecked() or wants_rules):
             steps.append(why)
@@ -1367,18 +1448,35 @@ class MainWindow(ToolsMixin, QMainWindow):
         elif self.minimap_action.isChecked() and not minimap.can_render(self.level):
             steps.append(translate('app', '(Mini map not redrawn: the visible mini map area is empty.)'))
         if not quiet and wants_rules and root is not None:
-            rules = self._write_rules(root)
+            rules = self._guarded('Rules.txt', self._write_rules, root)
             if rules:
                 steps.append(translate('app', 'Back up the game folder, then copy\n{rules}\nto {target} (a new game '
                                               'then starts in this level).').format(rules=rules,
                                                                                     target=win('Rules.txt')))
         if quiet:
-            if not why:
+            if self._save_errors:
+                self.statusBar().showMessage(self._save_errors[0], 10000)
+            elif not why:
                 self.statusBar().showMessage(translate('app', 'Saved: {path}').format(path=target), 6000)
             return True
-        msgbox.information(self, APP, translate('app', 'Saved:\n{path}\n\nTo test in the game:\n{steps}').format(
-            path=target, steps='\n'.join(f'{i}. {s}' for i, s in enumerate(steps, 1))))
+        text = translate('app', 'Saved:\n{path}\n\nTo test in the game:\n{steps}').format(
+            path=target, steps='\n'.join(f'{i}. {s}' for i, s in enumerate(steps, 1)))
+        if self._save_errors:
+            msgbox.warning(self, APP, text + ''.join('\n\n' + e for e in self._save_errors))
+        else:
+            msgbox.information(self, APP, text)
         return True
+
+    def _guarded(self, what: str, write, *args):
+        """One companion of the saved level (way points, mini map, placeholders, Rules.txt): an error (a .way the
+        running game holds open, a read-only folder, a broken Rules.txt there) becomes a note of the saved message
+        instead of leaving the save half done without one."""
+        try:
+            return write(*args)
+        except Exception as e:      # noqa: BLE001 - OSError, ValueError of a broken file, the way map's own errors
+            self._save_errors.append(translate('app', 'Not written ({what}): {error}').format(
+                what=what, error=f'{type(e).__name__}: {e}'))
+            return None
 
     def _port_companions(self, target: Path, rel: str, quiet: bool) -> tuple[list[str], str | None]:
         """Saving into the Data folder of the port's game copy (``outputdir.port_data``), before the level itself: the
@@ -1386,15 +1484,17 @@ class MainWindow(ToolsMixin, QMainWindow):
         reloads once the level file changes, so they are in place by then). The notes for the saved message and why
         the mini map was not written."""
         notes = []
-        if self._write_way(target):
+        if self._guarded(translate('app', 'the way points (.way)'), self._write_way, target):
             notes.append(translate('app', '“{file}” written next to it (the way points as the game builds '
                                           'them).').format(file=target.with_suffix('.way').name))
         elif self.ds.exists(str(Path(rel).with_suffix('.way'))):
             notes.append(translate('app', 'No .way written: the game keeps using the original level’s way points '
                                           '(File → Settings: “Write the way point map (.way) when saving”, with Zax.exe chosen there).'))
-        root, why = self._companion_root(target)
-        mm = self._write_minimap(root) if root is not None else None
-        gm = self._game_minimap(root) if root is not None else None
+        root, why = self._companion_root(target, rel)
+        mm = gm = None
+        if root is not None:
+            mm = self._guarded(translate('app', 'the mini map'), self._write_minimap, root)
+            gm = self._guarded(translate('app', 'the mini map placeholders'), self._game_minimap, root)
         if why and (self.minimap_action.isChecked() or self.minimap_game_action.isChecked()):
             notes.append(why)
         if mm:
@@ -1403,7 +1503,7 @@ class MainWindow(ToolsMixin, QMainWindow):
             notes.append(translate('app', 'Mini map placeholders written to {path}: the game draws the mini map '
                                           'when loading.').format(path=gm[0]))
         if not quiet and self.start_level and self.start_level == self.level.partial_file_name and root is not None:
-            rules = self._write_rules(root)
+            rules = self._guarded('Rules.txt', self._write_rules, root)
             if rules:
                 notes.append(translate('app', 'Rules.txt written to {path}: a new game starts in this level.').format(
                     path=rules))
@@ -1494,19 +1594,25 @@ class MainWindow(ToolsMixin, QMainWindow):
             QApplication.setOverrideCursor(Qt.WaitCursor)
             try:
                 res = self._check_context().way_map(self.level)
+            except Exception as e:      # noqa: BLE001 - e.g. a non-finite polygon point: the old .way still goes
+                res = None
+                self._save_errors.append(translate('app', 'The way point map could not be built ({error}); an older '
+                                                          '“{file}” there is deleted.').format(
+                    error=f'{type(e).__name__}: {e}', file=out.name))
             finally:
                 QApplication.restoreOverrideCursor()
-            if res.exact:
+            if res is not None and res.exact:
                 from zaxtools import way as waylib
                 safepath.atomic_write(out, waylib.dumps(res.way))
                 return True
-            self.statusBar().showMessage(translate('app', 'No .way written: without Zax.exe the way points are only '
-                                                          'approximate.'), 6000)
+            if res is not None:
+                self.statusBar().showMessage(translate('app', 'No .way written: without Zax.exe the way points are '
+                                                              'only approximate.'), 6000)
         if not self._inside_data(out):
             out.unlink(missing_ok=True)
         return False
 
-    def _companion_root(self, target: Path) -> tuple[Path | None, str | None]:
+    def _companion_root(self, target: Path, rel: str | None = None) -> tuple[Path | None, str | None]:
         """The folder that stands for DATA for the files that belong to the saved level besides its .way (mini map,
         placeholders, Rules.txt), or None and why not: they are written only inside the output folder, and only for a
         Partial File Name that is a path below it (a level from anyone could name ``../..``)."""
@@ -1515,7 +1621,7 @@ class MainWindow(ToolsMixin, QMainWindow):
             return None, translate('app', 'No mini map and no Rules.txt written: the level name (Partial File Name) '
                                           '“{name}” is no path below Levels/ ({why}).').format(
                 name=self.level.partial_file_name, why=why)
-        root = _data_root(target)
+        root = _data_root(target, rel)
         out = self.output_dir()
         if out is None or not safepath.inside(root, out) or self._inside_data(root):
             return None, translate('app', 'No mini map and no Rules.txt written: they are written only into the '
@@ -1962,6 +2068,9 @@ class MainWindow(ToolsMixin, QMainWindow):
         a.setEnabled(child)
         menu.exec(self.obj_list.viewport().mapToGlobal(pos))
 
+    def _bump_edit_gen(self, *_a) -> None:
+        self.edit_gen += 1
+
     # --- Add / remove -----------------------------------------------------------
     def _parts_changed(self, added: list[LevelPart], removed: list[LevelPart]) -> None:
         self._links = None
@@ -2011,10 +2120,11 @@ class MainWindow(ToolsMixin, QMainWindow):
         if dlg.model:
             self.assets.forget(dlg.model)
             self.sprites._cache = {k: v for k, v in self.sprites._cache.items() if k[0] != dlg.model}
-            self.catalog.add_own(self.output_dir(), self.props.schema)
-            self.models.set_catalog(self.catalog, self.sprites, self.cache_dir())
-            self.models.set_usage(self.models.usage)
-            self.models.select(dlg.model)
+            if self.catalog is not None:    # still being built: it reads the output folder's models when ready
+                self.catalog.add_own(self.output_dir(), self.props.schema)
+                self.models.set_catalog(self.catalog, self.sprites, self.cache_dir())
+                self.models.set_usage(self.models.usage)
+                self.models.select(dlg.model)
             self._check_ctx = None
         msgbox.information(self, APP, translate('app', 'Written into the output folder:\n{files}').format(
             files='\n'.join(str(p) for p in dlg.written)) + (
@@ -2023,8 +2133,15 @@ class MainWindow(ToolsMixin, QMainWindow):
 
     def place_model(self, model: str, at: tuple[float, float] | None = None) -> None:
         """New object with this model at ``at`` (default: centre of the view)."""
-        if self.level is None or self.catalog is None:
+        if self.level is None:
             self.statusBar().showMessage(translate('app', 'Open a level first'), 4000)
+            return
+        if self.catalog is None:
+            self.statusBar().showMessage(translate('app', 'The model catalogue is still being built …'), 4000)
+            return
+        if model not in self.catalog.models:    # e.g. dropped from another editor window with other game data
+            self.statusBar().showMessage(translate('app', 'Model not in this game data: {model}').format(model=model),
+                                         6000)
             return
         node = self.catalog.make_node(model)
         self._insert_copies([node], LevelPart(node).position or (0, 0), at or self._view_center(),
@@ -2130,6 +2247,10 @@ class MainWindow(ToolsMixin, QMainWindow):
             return
         map_name, loc = dlg.map_name(), dlg.location()
         name = f'Exit to {loc}'      # an object name in the file: the same in every UI language
+        if transition.TRIGGER_MODEL not in self.catalog.models:
+            self.statusBar().showMessage(translate('app', 'Model not in this game data: {model}').format(
+                model=transition.TRIGGER_MODEL), 6000)
+            return
         try:
             (map_name + name).encode('latin-1')
             node = self.catalog.make_node(transition.TRIGGER_MODEL)
@@ -2165,6 +2286,10 @@ class MainWindow(ToolsMixin, QMainWindow):
             return
         if name in taken:
             msgbox.warning(self, APP, translate('app', '“{name}” already exists in this level.').format(name=name))
+            return
+        if transition.SPAWN_MODEL not in self.catalog.models:
+            self.statusBar().showMessage(translate('app', 'Model not in this game data: {model}').format(
+                model=transition.SPAWN_MODEL), 6000)
             return
         node = self.catalog.make_node(transition.SPAWN_MODEL)
         node.set('Name', name)
@@ -2359,9 +2484,9 @@ class MainWindow(ToolsMixin, QMainWindow):
         parts = self.scene.selected_parts() if self.scene else []
         kids = [p for p in parts if self.scene.root_of(p) is not None]
         parts = [p for p in parts if self.scene.root_of(p) is None]
-        if kids:
-            self.remove_children(kids)
         if not parts:
+            if kids:
+                self.remove_children(kids)
             return
         gone = {id(p.node) for p in parts}
         warn = []
@@ -2377,8 +2502,13 @@ class MainWindow(ToolsMixin, QMainWindow):
                                             'actions run into nothing:\n\n{list}\n\nDelete anyway?').format(
                     list='\n'.join(warn[:12] + more)), QMessageBox.Yes | QMessageBox.Cancel, QMessageBox.Cancel)
             if r != QMessageBox.Yes:
-                return
+                return          # nothing deleted, the selected child objects neither
+        if kids:                # one undo step with the parts (review 5, P65-3)
+            self.undo.beginMacro(translate('app', 'Delete %n object(s)', None, len(parts) + len(kids)))
+            self.remove_children(kids)
         self.undo.push(RemovePartsCommand(self.level, parts, self._parts_changed))
+        if kids:
+            self.undo.endMacro()
 
     def _set_children(self, on: bool) -> None:
         self.settings.setValue('children', on)
@@ -2446,9 +2576,16 @@ class MainWindow(ToolsMixin, QMainWindow):
             e.ignore()
 
 
-def _data_root(target: Path) -> Path:
-    """Folder that corresponds to the DATA folder (above Levels/...)."""
-    return target.resolve().parents[len(Path(_data_relative(target)).parts) - 1]
+def _data_root(target: Path, rel: str | None = None) -> Path:
+    """Folder that corresponds to the DATA folder (above Levels/...): ``target`` without the level's own path below
+    DATA (``rel``, e.g. ``Levels/Own/Levels/Test.zax``) when its end is that path, else above the last folder
+    "Levels"."""
+    t = target.resolve()
+    if rel:
+        r = Path(rel.replace('\\', '/')).parts
+        if 0 < len(r) < len(t.parts) and [x.lower() for x in t.parts[-len(r):]] == [x.lower() for x in r]:
+            return t.parents[len(r) - 1]
+    return t.parents[len(Path(_data_relative(target)).parts) - 1]
 
 
 def _data_relative(target: Path) -> str:
@@ -2463,11 +2600,29 @@ def _quiet_accessibility(mode, context, message) -> None:
     were just hidden or rebuilt); print everything else as usual."""
     if 'ccessib' in message or 'ccessib' in (context.category or ''):
         return
-    sys.stderr.write(message + '\n')
+    if sys.stderr is not None:          # None under pythonw.exe (the Windows package)
+        sys.stderr.write(message + '\n')
+
+
+def _unexpected(kind, value, tb) -> None:
+    """``sys.excepthook``: an error no handler caught (in a Qt slot) is printed where there is a console and shown in
+    a message box, instead of only going to stderr (none in the Windows package) while the window seems to do
+    nothing."""
+    if sys.stderr is not None:
+        sys.__excepthook__(kind, value, tb)
+    if issubclass(kind, KeyboardInterrupt):
+        return
+    try:
+        msgbox.warning(QApplication.activeWindow(), APP, translate('app', 'An unexpected error occurred; the last '
+                                                                          'action may be incomplete:\n\n{error}')
+                       .format(error=f'{kind.__name__}: {value}'))
+    except Exception:       # noqa: BLE001 - never raise from the hook itself
+        pass
 
 
 def main(argv=None) -> int:
     qInstallMessageHandler(_quiet_accessibility)
+    sys.excepthook = _unexpected
     macos.set_app_name(APP)                         # menu bar and Dock: not "Python"
     app = QApplication(sys.argv if argv is None else argv)
     app.setApplicationName(APP)
@@ -2480,7 +2635,7 @@ def main(argv=None) -> int:
     args = app.arguments()[1:]
     if args and w.data_source() is not None:       # open a level directly: relative to Data/ or a file path
         if Path(args[0]).is_file():
-            w.load(Path(args[0]).read_bytes(), ('file', args[0]))
+            w.read_and_load(Path(args[0]).read_bytes, ('file', args[0]))
         else:
-            w.load(w.ds.read(args[0]), ('data', args[0]))
+            w.read_and_load(lambda: w.ds.read(args[0]), ('data', args[0]))
     return app.exec()

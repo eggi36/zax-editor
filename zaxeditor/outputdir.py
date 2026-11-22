@@ -201,16 +201,25 @@ def writable(folder: Path) -> str | None:
         return e.strerror or str(e)
 
 
-def problem(folder: str | os.PathLike, data: str | os.PathLike | None, package: Path | None) -> str | None:
+def _game_data_text(path: Path) -> str:
+    return translate('outputdir', 'This folder lies inside the game data:\n{path}\n\nThe editor never writes '
+                                  'into the game data. Please choose another folder.').format(path=path)
+
+
+def problem(folder: str | os.PathLike, data: str | os.PathLike | None, package: Path | None,
+            pack: str | os.PathLike | None = None) -> str | None:
     """Why ``folder`` cannot be the output folder (a message for the user), or None: it lies inside the editor's own
     package (the macOS app or the Windows folder, ``package``), inside or equal to the game data (``data``: the folder
     "Data" or the Data.dat, whose folder counts) or any game installation (``read_only``), or nothing can be written
     there. The Data folder of the port's copy (``port_output``) is allowed, unless it lies in the workspace's
-    gamedata folder; a folder below it is not (the output folder is laid out as Data/ is)."""
+    gamedata folder; a folder below it is not (the output folder is laid out as Data/ is). Whatever ``read_only``
+    (with the language pack ``pack``) would refuse for every write is refused here too, so the two agree."""
     p = Path(folder).expanduser().resolve()
     port = port_output(p)
     if port is not None and not _in_workspace(p):
         p = port
+        if read_only(p, data, pack):
+            return _game_data_text(p)
         err = writable(p)
         if err is not None:
             return translate('outputdir', 'Nothing can be written into this folder:\n{path}\n\n{error}').format(
@@ -228,8 +237,9 @@ def problem(folder: str | os.PathLike, data: str | os.PathLike | None, package: 
     game = data_folder(data)
     if game is not None and _within(p, game) or safepath.is_game_data(p, _workspace_game_data()):
         game = game if game is not None and _within(p, game) else p
-        return translate('outputdir', 'This folder lies inside the game data:\n{path}\n\nThe editor never writes '
-                                      'into the game data. Please choose another folder.').format(path=game)
+        return _game_data_text(game)
+    if read_only(p, data, pack):        # e.g. the language pack's folder, a copy below another game folder
+        return _game_data_text(p)
     err = writable(p)
     if err is not None:
         return translate('outputdir', 'Nothing can be written into this folder:\n{path}\n\n{error}').format(

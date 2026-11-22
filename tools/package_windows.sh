@@ -18,7 +18,13 @@ FORMATS=${ZAX_FORMATS:-${ROOT:h}/zax-formats}
 PY_VERSION=3.14.10
 PY_EMBED=python-$PY_VERSION-embed-amd64.zip
 PY_EMBED_SHA256=90905e64a840557d8c1bc4f5b74db3d7ee85e3ffb217611cac1c7813acea4159   # python.org's sha256_sum
-VERSION=${ZAX_PKG_VERSION:-$(date +%Y.%m.%d)-$(git -C "$ROOT" rev-parse --short HEAD)$(git -C "$ROOT" diff --quiet HEAD -- zaxeditor tools || echo -dirty)}
+# "-dirty": any change in what the package ships, untracked files too, in zax-editor (zaxeditor, tools) and in
+# zax-formats (zaxtools): the packages copy every .py of both working trees (review 5, P63-4)
+ED_DIRTY=; FMT_DIRTY=
+[[ -z $(git -C "$ROOT" status --porcelain --untracked-files=all -- zaxeditor tools) ]] || ED_DIRTY=-dirty
+[[ -z $(git -C "$FORMATS" status --porcelain --untracked-files=all -- zaxtools) ]] || FMT_DIRTY=-dirty
+DIRTY=${ED_DIRTY:-$FMT_DIRTY}
+VERSION=${ZAX_PKG_VERSION:-$(date +%Y.%m.%d)-$(git -C "$ROOT" rev-parse --short HEAD)$DIRTY}
 NAME=Zax-Editor-$VERSION-windows-x64
 command -v zig >/dev/null || { echo "zig missing (brew install zig)"; exit 1; }
 
@@ -87,7 +93,7 @@ cp "$STAGE/runtime/Lib/site-packages/_soundfile_data/COPYING" "$STAGE/licenses/s
     echo "Zax Editor $VERSION (Windows x64, portable)"
     echo "Python $PY_VERSION (embeddable, python.org)"
     grep -oE '^[A-Za-z0-9_.-]+==[^ ]+' "$ROOT/tools/package/windows-requirements.txt"
-    echo "zax-editor $(git -C "$ROOT" rev-parse --short HEAD), zax-formats $(git -C "$FORMATS" rev-parse --short HEAD)"
+    echo "zax-editor $(git -C "$ROOT" rev-parse --short HEAD)$ED_DIRTY, zax-formats $(git -C "$FORMATS" rev-parse --short HEAD)$FMT_DIRTY"
 } | tr -d '\r' | sed 's/$/\r/' > "$STAGE/VERSIONS.txt"
 sed 's/$/\r/' "$ROOT/tools/package/THIRD_PARTY_NOTICES.txt" > "$STAGE/THIRD_PARTY_NOTICES.txt"
 

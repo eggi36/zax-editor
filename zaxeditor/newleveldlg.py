@@ -156,6 +156,9 @@ class NewLevelDialog(QDialog):
         why = safepath.relative_problem(p)
         if why is not None:
             return translate('newleveldlg', 'The level’s path is not usable below Levels/: {why}.').format(why=why)
+        if any(seg != seg.rstrip(' .') for seg in p.split('/')):
+            # Windows drops trailing dots and spaces: the game there would look for another path
+            return translate('newleveldlg', 'A folder or the name ends with a space or a dot (Windows drops them).')
         try:
             (p + self.desc.text()).encode('latin-1')
         except UnicodeEncodeError:

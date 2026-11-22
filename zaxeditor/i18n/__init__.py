@@ -65,9 +65,11 @@ def resolve(choice: str | None) -> str:
     if choice in codes:
         return choice
     for lang in QLocale.system().uiLanguages():
-        code = lang.replace('_', '-').split('-')[0].lower()
-        if code in codes:
-            return code
+        parts = lang.replace('_', '-').split('-')
+        full = f'{parts[0].lower()}_{parts[-1].upper()}' if len(parts) > 1 else ''
+        for code in (full, parts[0].lower()):      # a region's own translation (pt_BR) before the language's
+            if code and code in codes:
+                return code
     return SOURCE
 
 

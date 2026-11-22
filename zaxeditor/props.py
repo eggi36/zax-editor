@@ -615,7 +615,7 @@ class PropertyPanel(QWidget):
         if it is not None and it.data(0, CHILD_ROLE) is not None:
             menu.addAction(translate('props', 'Select this child object'),
                            lambda: self.child_requested.emit(LevelPart(it.data(0, CHILD_ROLE))))
-        obj = self._object_at(it)
+        obj = self._object_at(it) if self.schema is not None else None    # no Zax.exe: no field list
         if obj is not None:
             node, cls = obj
             have = {c.key for c in node.children if not isinstance(c, tf.Raw)}

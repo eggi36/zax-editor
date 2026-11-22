@@ -17,6 +17,10 @@ does it (zax-redone ``reimpl/src/edit_spray.cpp``, batch ED-14b; docs/STEP3_PLAN
   trigger (``CTouchingOvalTriggerAI``: "X Radius", "YX Ratio" around its part); inside a polygon of any of the three
   classes; where a collidable part holds a circle of 16 around it (``zaxtools.waymap`` ``Builder.blocked``, the game's
   IsPointBlocked); within 48 of a way point (the map the game builds, ``zaxtools.waymap``).
+- "Collision" (batch EDZ-2) differs from the port's ED-16/ED-19a rule (review 5, P68-2; docs/TODO.md): here the box only
+  keeps the model's own Collideable; the port also picks the model before the point is tested and widens the
+  free test by the model's shape (16 / 48 plus its half diagonal), has the box on by default and the "Keep way paths
+  free" box of ED-19a. With Collision on, the same seed therefore gives other parts than the port.
 
 The sets are a table of model NAMES with weights, the port's own table (mined by zax-redone ``runs/ed14b/mine1.py``,
 ``mine1cave.py`` from the shipped levels with zaxtools: the ``Environments/Jungle`` parts of the 16 single-player levels
@@ -110,6 +114,9 @@ def pick(models: list[tuple[str, int]], rng: Random) -> str:
     return models[-1][0]
 
 
+BUCKET = 256                # pixels per side of a bucket of Survey's index
+
+
 @dataclass
 class Survey:
     """The level as a stroke found it (the port's ``survey``)."""
@@ -123,16 +130,38 @@ class Survey:
     builder: waymap.Builder | None = None
     nodes: waymap.NodeIndex | None = None
     rejected: list[int] = field(default_factory=lambda: [0] * 8)
+    # buckets of BUCKET pixels over anchors and rects (filled from the lists as they grow): the same answers as
+    # testing every anchor and rectangle, without a Python loop over all of them per point (review 5, P68-7)
+    _anchor_cells: dict = field(default_factory=dict, repr=False)
+    _rect_cells: dict = field(default_factory=dict, repr=False)
+    _counted: list[int] = field(default_factory=lambda: [0, 0], repr=False)
+
+    def _index(self) -> None:
+        a, r = self._counted
+        for ax, ay in self.anchors[a:]:
+            self._anchor_cells.setdefault((math.floor(ax) // BUCKET, math.floor(ay) // BUCKET), []).append((ax, ay))
+        cx_max, cy_max = self.width // BUCKET, self.height // BUCKET
+        for rect in self.rects[r:]:
+            x0, x1 = max(0, math.floor(rect[0]) // BUCKET), min(cx_max, math.floor(rect[2]) // BUCKET)
+            y0, y1 = max(0, math.floor(rect[1]) // BUCKET), min(cy_max, math.floor(rect[3]) // BUCKET)
+            for cy in range(y0, y1 + 1):
+                for cx in range(x0, x1 + 1):
+                    self._rect_cells.setdefault((cx, cy), []).append(rect)
+        self._counted[:] = [len(self.anchors), len(self.rects)]
 
     def fits(self, x: int, y: int) -> int:
         """-1 when the point is free, else the reason (R_*)."""
         if x < MARGIN or y < MARGIN or x >= self.width - MARGIN or y >= self.height - MARGIN:
             return R_OUT
-        sp2 = self.spacing * self.spacing
-        for ax, ay in self.anchors:
-            if (ax - x) ** 2 + (ay - y) ** 2 < sp2:
-                return R_SPACE
-        for r in self.rects:
+        self._index()
+        sp = self.spacing
+        sp2 = sp * sp
+        for cy in range((y - sp) // BUCKET, (y + sp) // BUCKET + 1):
+            for cx in range((x - sp) // BUCKET, (x + sp) // BUCKET + 1):
+                for ax, ay in self._anchor_cells.get((cx, cy), ()):
+                    if (ax - x) ** 2 + (ay - y) ** 2 < sp2:
+                        return R_SPACE
+        for r in self._rect_cells.get((x // BUCKET, y // BUCKET), ()):
             if r[0] <= x < r[2] and r[1] <= y < r[3]:
                 return R_PART
         for ox, oy, rx, ry in self.ovals:
@@ -160,9 +189,9 @@ def oval_triggers(part: LevelPart) -> list[tuple[float, float, float, float]]:
             try:
                 rx = abs(int(float(c.get('X Radius', '0') or 0)))
                 ratio = float(c.get('YX Ratio', '1') or 1)
-            except ValueError:
+                out.append((int(pos[0]), int(pos[1]), rx, abs(int(rx * (ratio or 1)))))
+            except (ValueError, OverflowError):     # not a number, or inf / nan in a hand-made level
                 continue
-            out.append((int(pos[0]), int(pos[1]), rx, abs(int(rx * (ratio or 1)))))
     return out
 
 
@@ -172,11 +201,14 @@ def survey(level: Level, rect_of, spacing: int, way_result=None) -> Survey:
     w, h = level.size
     s = Survey(w, h, spacing)
     for p in level.parts:
-        if p.position is None and p.polygon:
-            pts = p.polygon
-            poly = waymap.poly_from_text(p.get('Polygon') or '')
-            xs, ys = [x for x, _ in pts], [y for _, y in pts]
-            s.polys.append(((min(xs), min(ys), max(xs), max(ys)), poly))
+        try:
+            if p.position is None and p.polygon:
+                pts = p.polygon
+                poly = waymap.poly_from_text(p.get('Polygon') or '')
+                xs, ys = [x for x, _ in pts], [y for _, y in pts]
+                s.polys.append(((min(xs), min(ys), max(xs), max(ys)), poly))
+                continue
+        except (ValueError, OverflowError):     # a field that is no number: the part is left out of the test
             continue
         r = rect_of(p)
         if r is None:

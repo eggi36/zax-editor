@@ -326,6 +326,7 @@ class ToolsMixin:
             n = len(self.scene.hidden)
             self.scene.hidden.clear()
             self.scene.apply_filters()
+            self._update_ai_overlay()       # the shown objects' AI shapes too
             self._update_volumes()
             self.statusBar().showMessage(translate('apptools', '%n hidden object(s) shown again', None, n), 4000)
             return
@@ -660,7 +661,7 @@ class ToolsMixin:
         """Place the entry with the middle of its parts' rectangles at ``at``; one undo step. The new parts."""
         try:
             nodes = scrapfile.parts_of(entry.path.read_bytes())
-        except OSError:
+        except (OSError, ValueError):     # changed since the scan: cut off, unbalanced, too large
             nodes = []
         if not nodes:
             self.statusBar().showMessage(translate('apptools', 'Not placed: {name} ({reason})').format(

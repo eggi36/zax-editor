@@ -162,15 +162,20 @@ def main():
         panel.set_level(level, assets)
         texts = [panel.list.item(i).text() for i in range(panel.list.count())]
         report('ground panel marks the TGA textures', 'TGA' in texts[1] and 'TGA' not in texts[0], texts)
-        del qapp
 
         # 6. the real data (read only)
         if args.data and Path(args.data).exists():
             real = DataSource(args.data)
             sh = tg.shipped_names(real)
             gl = tg.ground_list(real, [out])
-            report('real data: the shipped names keep their indices', gl[:len(sh)] == sh
-                   and gl[len(sh):] == ['blue', 'Late', 'moss', 'Small'], f'{len(sh)} shipped, {len(gl) - len(sh)} TGA')
+            # the TGAs after them: the output folder's four plus any the data itself ships below Textures/ (none in
+            # the editions checked; a pack or mod with one must not fail the test: review 5, P64-8)
+            shipped = {n.lower() for n in sh}
+            tgas = {n for n, _src in tg.tga_files(real, [out]).values() if n.lower() not in shipped}
+            tail = gl[len(sh):]
+            report('real data: the shipped names keep their indices', gl[:len(sh)] == sh and set(tail) == tgas
+                   and [n for n in tail if n in ('blue', 'Late', 'moss', 'Small')] == ['blue', 'Late', 'moss', 'Small'],
+                   f'{len(sh)} shipped, {len(tail)} TGA')
             report('real data: 01 Ivy is entry 0', sh[:1] == ['01 Ivy'], sh[:3])
     print(f'\nDone, {failures} failures.')
     raise SystemExit(1 if failures else 0)

@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import math
 import os
+import struct
 import sys
 import zipfile
 from pathlib import Path
@@ -758,7 +759,12 @@ class ViewerWindow(QMainWindow):
             msgbox.warning(self, APP, translate('viewer', 'Not a model, image sequence or image: {path}').format(
                 path=path))
             return False
-        data = path.read_bytes()
+        try:
+            data = path.read_bytes()
+        except OSError as e:
+            msgbox.warning(self, APP, translate('viewer', 'Not readable: {path}\n\n{error}').format(path=path,
+                                                                                                    error=e))
+            return False
         if kind == 'sequence' and data[:8] == fontmod.TAG:
             kind = 'font'
         self.item = None
@@ -768,7 +774,7 @@ class ViewerWindow(QMainWindow):
         bpp = self.bpp if self.bpp in item.depths else item.depths[0]
         try:
             data = self.ds.read(item.rel(bpp))
-        except OSError as e:
+        except (OSError, ValueError, KeyError) as e:
             msgbox.warning(self, APP, str(e))
             return
         self.item = item
@@ -779,7 +785,7 @@ class ViewerWindow(QMainWindow):
         QApplication.setOverrideCursor(Qt.WaitCursor)
         try:
             v = preview.load(data, kind, name, pal)
-        except (ValueError, IndexError, KeyError) as e:
+        except (ValueError, IndexError, KeyError, struct.error, ZeroDivisionError, OverflowError) as e:
             QApplication.restoreOverrideCursor()
             msgbox.warning(self, APP, translate('viewer', 'Not readable: {path}\n\n{error}').format(path=source,
                                                                                                       error=e))
@@ -800,11 +806,11 @@ class ViewerWindow(QMainWindow):
     def _model_header(self, item, data: bytes):
         if self.head is None:
             return None
-        if item is not None and 16 in item.depths and self.bpp != 16:
-            data = self.ds.read(item.rel(16))
         try:
+            if item is not None and 16 in item.depths and self.bpp != 16:
+                data = self.ds.read(item.rel(16))
             return self.head.decode(data)
-        except DecodeError:
+        except (DecodeError, OSError, ValueError, KeyError, struct.error):
             return None
 
     # --- Sequences and layers ----------------------------------------------------------------------------
@@ -873,6 +879,7 @@ class ViewerWindow(QMainWindow):
                                    if handles else ''))
         self.index = preview.still_index(self.seq, self.seq.rotation(self._angle()))
         self.t = self.index / self.seq.fps if self.seq.fps > 0 else 0.0
+        self._last_index = self.index       # the triggers of the new sequence count from here, not the old index
         self.slider.blockSignals(True)
         self.slider.setRange(0, max(0, self.seq.frames_per_rotation - 1))
         self.slider.setValue(self.index)
@@ -1105,7 +1112,9 @@ class ViewerWindow(QMainWindow):
             return
         trig = self.triggers.get(id(self.seq)) or []
         n = self.seq.frames_per_rotation
-        k = old
+        if n <= 0 or not 0 <= new < n:
+            return
+        k = old % n
         while k != new:
             k = (k + 1) % n
             if k < len(trig) and trig[k].forward and trig[k].sounds:
@@ -1121,6 +1130,7 @@ class ViewerWindow(QMainWindow):
         n = max(1, self.seq.frames_per_rotation)
         self.index = (self.index + d) % n
         self.t = self.index / self.seq.fps if self.seq.fps > 0 else 0.0
+        self._last_index = self.index
         self._recompose()
 
     def _slider_moved(self, v: int) -> None:
@@ -1130,6 +1140,7 @@ class ViewerWindow(QMainWindow):
             self.toggle_play()
         self.index = v
         self.t = v / self.seq.fps if self.seq.fps > 0 else 0.0
+        self._last_index = self.index
         self._recompose()
 
     def step_rotation(self, d: int) -> None:
@@ -1221,6 +1232,22 @@ class ViewerWindow(QMainWindow):
     def _saved(self, path: Path) -> None:
         self.statusBar().showMessage(translate('viewer', 'Written: {path}').format(path=path), 6000)
 
+    def _write(self, target: Path, data) -> None:
+        """Write an export (bytes, or a PIL image encoded as PNG first) atomically: a full disk or a read-only folder
+        never leaves a half-written file in place of an existing one, and the error is shown."""
+        if not isinstance(data, (bytes, bytearray)):
+            import io
+            buf = io.BytesIO()
+            data.save(buf, format='PNG')
+            data = buf.getvalue()
+        try:
+            safepath.atomic_write(target, data)
+        except OSError as e:
+            msgbox.warning(self, APP, translate('viewer', 'Not written: {path}\n\n{error}').format(path=target,
+                                                                                                  error=e))
+            return
+        self._saved(target)
+
     def export_view(self) -> None:
         if not self._need_view() or not self.canvas.cells:
             return
@@ -1238,8 +1265,7 @@ class ViewerWindow(QMainWindow):
         for k, c in enumerate(cells):
             img = c.alpha if self.alpha_box.isChecked() and c.alpha is not None else c.image
             sheet.paste(Image.fromarray(img), ((k % cols) * cw, (k // cols) * ch))
-        sheet.save(target)
-        self._saved(target)
+        self._write(target, sheet)
 
     def export_composed_sheet(self) -> None:
         if not self._need_view():
@@ -1250,11 +1276,11 @@ class ViewerWindow(QMainWindow):
             return
         QApplication.setOverrideCursor(Qt.WaitCursor)
         try:
-            preview.compose_sheet(self.layers, preview.rotation_angles(self.seq), self.seq.frames_per_rotation,
-                                  self.seq.fps, self.bg.currentData(), self._bg_texture()).save(target)
+            img = preview.compose_sheet(self.layers, preview.rotation_angles(self.seq), self.seq.frames_per_rotation,
+                                        self.seq.fps, self.bg.currentData(), self._bg_texture())
         finally:
             QApplication.restoreOverrideCursor()
-        self._saved(target)
+        self._write(target, img)
 
     def _save_rows(self, rows, title: str, name: str) -> None:
         if not rows:
@@ -1265,10 +1291,10 @@ class ViewerWindow(QMainWindow):
             return
         QApplication.setOverrideCursor(Qt.WaitCursor)
         try:
-            preview.sprite_sheet(rows).save(target)
+            img = preview.sprite_sheet(rows)
         finally:
             QApplication.restoreOverrideCursor()
-        self._saved(target)
+        self._write(target, img)
 
     def export_sequence_sheet(self) -> None:
         if self._need_view():
@@ -1296,8 +1322,7 @@ class ViewerWindow(QMainWindow):
         if target is None:
             return
         from PIL import Image
-        Image.fromarray(f.rgba).save(target)
-        self._saved(target)
+        self._write(target, Image.fromarray(f.rgba))
 
     def export_seq_file(self) -> None:
         if not self._need_view():
@@ -1313,8 +1338,7 @@ class ViewerWindow(QMainWindow):
         except ValueError as e:
             msgbox.warning(self, APP, translate('viewer', 'Cannot be encoded: {error}').format(error=e))
             return
-        safepath.atomic_write(target, data)
-        self._saved(target)
+        self._write(target, data)
 
     def export_frm_file(self) -> None:
         if not self._need_view():
@@ -1334,8 +1358,7 @@ class ViewerWindow(QMainWindow):
         except ValueError as e:
             msgbox.warning(self, APP, translate('viewer', 'Cannot be encoded: {error}').format(error=e))
             return
-        safepath.atomic_write(target, data)
-        self._saved(target)
+        self._write(target, data)
 
     def closeEvent(self, e):
         self._timer.stop()

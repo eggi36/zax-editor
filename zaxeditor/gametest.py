@@ -23,17 +23,23 @@ from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QLabel,
                                QPlainTextEdit, QScrollArea, QSpinBox, QVBoxLayout, QWidget)
 
-from zaxtools import rds, transition
+from zaxtools import rds, safepath, transition
 
-from . import msgbox, tgaground
+from . import PACKAGED, _checkout, msgbox, tgaground
 from .dialogue import dialog_fields
 from .i18n import translate
 
 APP = 'Zax-Editor'
 # The VM tool of zax-testtools (the private test harness; until 2026-11-07 zax-decomp's): ZAX_TESTTOOLS, else the folder
-# zax-testtools next to this repository
-TESTTOOLS = Path(os.environ.get('ZAX_TESTTOOLS') or Path(__file__).resolve().parent.parent.parent / 'zax-testtools')
+# zax-testtools in the workspace (next to this repository's main checkout, also from a git worktree)
+TESTTOOLS = Path(os.environ.get('ZAX_TESTTOOLS') or _checkout().parent / 'zax-testtools')
 VMTEST = TESTTOOLS / 'tools' / 'vmtest.py'
+
+
+def available() -> bool:
+    """Test in game is offered only in the development workspace with zax-testtools' vmtest.py, never in a package:
+    the menu would otherwise run whatever ``zax-testtools/tools/vmtest.py`` lies next to the package folder."""
+    return not PACKAGED and VMTEST.is_file()
 # s after the level has loaded ("Preload things on Map" in the launcher's Zax-Debug.log, vmtest.py's
 # SHOT_SET_LOADED): the wait of the shot set's dialogue scene (the opening dialogue of 01 Main is on screen)
 DEFAULT_WAIT = 8
@@ -50,6 +56,8 @@ def _vmtest():
 
 
 def mounted_shares() -> list[Path]:
+    if not available():
+        return []
     try:
         return list(_vmtest().mounted_shares())
     except Exception:           # noqa: BLE001 - a broken helper script must not stop the editor
@@ -202,7 +210,7 @@ class GameTest:
                 continue
             seen.add(key)
             f = rds.find_file(self.win.output_dir(), f'Levels/{s.value.strip()}.RDS')
-            if f is not None:
+            if f is not None and safepath.inside(f, self.win.output_dir()):
                 out.append((f, 'Data/' + f.relative_to(self.win.output_dir()).as_posix()))
         return out
 
@@ -210,17 +218,18 @@ class GameTest:
         """(file, target below the game folder) of the own model files (File → Import images) in the output folder
         that the level's objects and their child objects use (.mdl16 and .mdl)."""
         out, seen = [], set()
-        base = self.win.output_dir() / 'Cache' / 'Models'
+        root = self.win.output_dir()
 
         def visit(parts):
             for p in parts:
-                m = (p.model or '').strip()
+                m = (p.model or '').strip().replace('\\', '/')
                 if m and m.lower() not in seen:
                     seen.add(m.lower())
                     for ext in ('.mdl16', '.mdl'):
-                        f = base / f'{m}{ext}'
-                        if f.is_file():
-                            out.append((f, 'Data/' + f.relative_to(self.win.output_dir()).as_posix()))
+                        # rds.find_file: no "..", no absolute path (a Model= of a foreign level), case as the game
+                        f = rds.find_file(root, f'Cache/Models/{m}{ext}')
+                        if f is not None and safepath.inside(f, root):
+                            out.append((f, 'Data/' + f.relative_to(root).as_posix()))
                 visit(p.children)
         visit(self.win.level.parts)
         return out
@@ -235,6 +244,8 @@ class GameTest:
 
     def run(self) -> None:
         win = self.win
+        if not available():
+            return
         if win.level is None or win.source is None:
             win.statusBar().showMessage(translate('gametest', 'Open a level first'), 4000)
             return
@@ -266,18 +277,25 @@ class GameTest:
         if not win._write(target, quiet=True):
             return
         # --cleanup: the VM's game folder is put back at the end of the job (other runs find it unchanged)
-        args = [str(VMTEST), '--map', mapname, '--output', str(win.output_dir()), '--cleanup',
+        files = self.scripts() + self.own_models() + self.own_tgas()
+        bad = [str(src) for src, _to in files if '=' in str(src)]
+        if bad:     # vmtest.py splits --file SOURCE=TARGET at the first "="
+            msgbox.warning(win, APP, translate('gametest', 'A file of the level has “=” in its path, which the test '
+                                                           'job cannot pass on:\n{path}').format(path=bad[0]))
+            return
+        # "--option=value": a map or start point name beginning with "-" is not read as an option
+        args = [str(VMTEST), f'--map={mapname}', '--output', str(win.output_dir()), '--cleanup',
                 '--steps', json.dumps([LOADED, {'wait': int(win.settings.value('gametest/wait', DEFAULT_WAIT))},
                                        {'shot': 'start'}])]
         spawn = self.spawn()
         if spawn:
-            args += ['--spawn', spawn]
+            args += [f'--spawn={spawn}']
         difficulty = win.settings.value('gametest/difficulty', '') or ''
         if difficulty:
             args += ['--difficulty', difficulty]
         if win.settings.value('gametest/original', False, type=bool):
             args += ['--arg', '/Original']
-        for src, to in self.scripts() + self.own_models() + self.own_tgas():
+        for src, to in files:
             args += ['--file', f'{src}={to}']
         if share:
             args += ['--share', share]

@@ -144,7 +144,8 @@ class SprayTool:
         self.start = None
         self.last = None          # (kind, data, command) of the last stroke or fill, for Roll again
         self._templates: dict[str, tuple | None] = {}
-        self._way = None          # (level id, undo index, waymap result)
+        self._templates_src = None  # (catalogue, assets) the templates were made from (held: identity stays valid)
+        self._way = None          # (window's edit generation, waymap result)
         panel.reroll_clicked.connect(self.reroll)
 
     # --- the view ---------------------------------------------------------------------------------------------------
@@ -176,30 +177,41 @@ class SprayTool:
 
     def deactivate(self) -> None:
         self._drop_cursor()
-        self.stroke = None
+        self._end_stroke()      # the live parts of a held stroke: one undo step, never left in the level without one
+
+    def abandon(self) -> None:
+        """Undo/Redo pressed during a brush stroke: its live parts are taken out again, nothing is pushed."""
+        if self.stroke is not None:
+            nodes = self.stroke[2]
+            self.stroke = None
+            self._take_live(nodes)
 
     # --- the stroke -------------------------------------------------------------------------------------------------
     def _way_result(self):
         """The level's way point map as the game builds it (cached while the level's way does not change: the spray's
         own steps add parts without collision)."""
         w = self.win
-        key = (id(w.level), w.undo.index())
-        if self._way is not None and self._way[:2] == key:
-            return self._way[2]
+        key = w.edit_gen          # bumped by every undo stack change and level load (not id() + index: both repeat)
+        if self._way is not None and self._way[0] == key:
+            return self._way[1]
         res = None
         if w.ds is not None:
             try:
                 res = w._check_context().way_map(w.level)
             except Exception:       # noqa: BLE001 - without the way tests rather than no spray
                 res = None
-        self._way = (*key, res)
+        self._way = (key, res)
         return res
 
     def _template(self, model: str):
         collide = self.panel.collision.isChecked()
         key = (model, self.panel.vary.isChecked(), collide)
+        w = self.win
+        src = self._templates_src
+        if src is None or src[0] is not w.catalog or src[1] is not w.assets:
+            self._templates = {}            # other game data, language pack or catalogue: made anew
+            self._templates_src = (w.catalog, w.assets)
         if key not in self._templates:
-            w = self.win
             md = w.assets.model(model) if w.assets is not None else None
             t = spray.template(w.catalog, model, md, self.panel.vary.isChecked())
             if t is not None and collide:
@@ -297,6 +309,9 @@ class SprayTool:
                 return
             self.fill(rect)
             return
+        self._end_stroke()
+
+    def _end_stroke(self) -> None:
         if self.stroke is None:
             return
         sv, _models, nodes, _last, dabs = self.stroke
@@ -323,13 +338,13 @@ class SprayTool:
             w.statusBar().showMessage(self.panel.result.text(), 5000)
             return
         text = translate('spraytool', 'Spray %n part(s)', None, len(nodes))
-        key = (id(w.level), w.undo.index())
+        key = w.edit_gen
         cmd = AddPartsCommand(w.level, nodes, w._parts_changed, text)
         w.undo.push(cmd)
-        if self._way is not None and self._way[:2] == key and not any(n.get('Collideable', '1') != '0'
-                                                                       for n in nodes):
+        if self._way is not None and self._way[0] == key and not any(n.get('Collideable', '1') != '0'
+                                                                     for n in nodes):
             # no collision added: the way point map stays
-            self._way = (id(w.level), w.undo.index(), self._way[2])
+            self._way = (w.edit_gen, self._way[1])
         self.last = (kind, data, cmd)
         rej = sv.rejected
         msg = translate('spraytool', '{kind}: %n part(s) ({set}); refused: way points {way}, polygons {poly}, '
@@ -344,6 +359,7 @@ class SprayTool:
     def reroll(self) -> bool:
         """Roll again: the last stroke or fill, while it is the last undo step (done or undone), filled anew."""
         w = self.win
+        w.view.end_stroke()     # R while the button is held: that stroke first becomes its own undo step
         if self.last is None:
             return False
         kind, data, cmd = self.last

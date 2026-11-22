@@ -43,6 +43,11 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, LPWSTR args, int show)
     while (slash > dir && slash[-1] != L'\\' && slash[-1] != L'/')
         slash--;
     *slash = 0;                                   /* dir ends with a backslash */
+    if (lstrlenW(dir) + 32 >= CMD_MAX) {          /* room for "runtime\\pythonw.exe" (review 5, P63-6) */
+        SetLastError(ERROR_FILENAME_EXCED_RANGE);
+        fail(L"The program's folder path is too long.", L"");
+        return 1;
+    }
 
     lstrcpyW(python, dir);
     lstrcatW(python, L"runtime\\pythonw.exe");
@@ -62,7 +67,10 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, LPWSTR args, int show)
         fail(L"The command line is too long.", L"");
         return 1;
     }
-    wsprintfW(cmd, L"\"%s\" -I ", python);
+    /* lstrcpyW/lstrcatW within the length checked above: wsprintfW writes at most 1024 characters */
+    lstrcpyW(cmd, L"\"");
+    lstrcatW(cmd, python);
+    lstrcatW(cmd, L"\" -I ");
     if (cache[0]) {
         lstrcatW(cmd, L"-X \"pycache_prefix=");
         lstrcatW(cmd, cache);

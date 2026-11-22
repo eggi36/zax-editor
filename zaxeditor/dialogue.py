@@ -56,8 +56,10 @@ class RenameLabelCommand(QUndoCommand):
         super().__init__(text)
         self.panel, self.script_name, self.old, self.new = panel, script_name, old, new
         self.fields = MultiEditCommand(text, edits, panel.win._part_changed) if edits else None
+        self.state = 'old'          # the label the level's Line fields name now: 'old' or 'new'
+        self.dead = False           # the script's change was discarded: the step does nothing any more
 
-    def _rename(self, frm_: str, to: str) -> None:
+    def _rename(self, frm_: str, to: str) -> bool:
         panel = self.panel
         script = panel.script_for(self.script_name)
         if script is not None and script.find(frm_) is not None:
@@ -65,16 +67,30 @@ class RenameLabelCommand(QUndoCommand):
             if other is None or other is script.find(frm_):
                 script.rename(frm_, to)
                 panel.label_renamed(to)
+                return True
+        return False
+
+    def _apply(self, frm_: str, to: str, state: str) -> None:
+        """The fields follow only a rename that happened (the script reopened and its question cancelled: neither)."""
+        if self.dead or not self._rename(frm_, to):
+            return
+        self.panel.note_rename(self)
+        if self.fields is not None and self.state != state:
+            self.fields.redo() if state == 'new' else self.fields.undo()
+        self.state = state
 
     def redo(self):
-        self._rename(self.old, self.new)
-        if self.fields is not None:
-            self.fields.redo()
+        self._apply(self.old, self.new, 'new')
 
     def undo(self):
-        self._rename(self.new, self.old)
-        if self.fields is not None:
-            self.fields.undo()
+        self._apply(self.new, self.old, 'old')
+
+    def discard(self, saved: str) -> None:
+        """The script's unsaved change was discarded: the level's Line fields go back to the label the script file
+        has (``saved``), and the step does nothing from now on."""
+        if self.fields is not None and self.state != saved:
+            self.fields.redo() if saved == 'new' else self.fields.undo()
+        self.state, self.dead = saved, True
 
 
 class DialoguePanel(QWidget):
@@ -87,6 +103,7 @@ class DialoguePanel(QWidget):
         self.dirty = False
         self.current: rds.Item | None = None
         self._wanted_line: str | None = None
+        self.pending: dict = {}             # RenameLabelCommand -> its state when the script was last saved
         self._res: rds.Resources | None = None
 
         lay = QVBoxLayout(self)
@@ -220,11 +237,23 @@ class DialoguePanel(QWidget):
         """Ask about unsaved script changes; False = cancelled."""
         if not self.dirty:
             return True
+        note = translate('dialogue', 'Discarding also sets the level’s Line fields of the renamed label(s) back.') \
+            if self.pending else ''
         r = msgbox.ask_save(self.window(), APP, translate('dialogue', 'The script “{script}” has unsaved changes. '
-                                                                      'Save them?').format(script=self.script_name))
+                                                                      'Save them?').format(script=self.script_name),
+                            note)
         if r == QMessageBox.Save:
             return self.save()
-        return r == QMessageBox.Discard
+        if r == QMessageBox.Discard:
+            for cmd, saved in self.pending.items():     # the Line fields follow the script file (review 5, P66-1)
+                cmd.discard(saved)
+            self.pending = {}
+            return True
+        return False
+
+    def note_rename(self, cmd: RenameLabelCommand) -> None:
+        """A label rename changed the open, unsaved script: remembered with the label the script file still has."""
+        self.pending.setdefault(cmd, cmd.state)
 
     def open_script(self, script: str | None) -> None:
         if not script or self.win.ds is None:
@@ -234,15 +263,22 @@ class DialoguePanel(QWidget):
             return
         if not self.maybe_save():
             return
-        found = rds.read_script(self.win.ds, script, self._roots())
+        try:
+            found = rds.read_script(self.win.ds, script, self._roots())
+            parsed = rds.loads(found[0]) if found is not None else None
+        except (OSError, ValueError, KeyError) as e:
+            msgbox.warning(self, APP, translate('dialogue', 'The script “Levels/{script}.RDS” could not be read: '
+                                                            '{error}').format(script=script, error=e))
+            return
         self.script_name = script
         self.dirty = False
+        self.pending = {}
         if found is None:
             self.script, self.source = None, ''
             self.info.setText(translate('dialogue', 'The script “Levels/{script}.RDS” does not exist (the game exits '
                                                     'when an action names it).').format(script=script))
         else:
-            self.script, self.source = rds.loads(found[0]), found[1]
+            self.script, self.source = parsed, found[1]
         self._show_info()
         self._fill_labels()
         self._select_label(self._wanted_line)
@@ -472,13 +508,16 @@ class DialoguePanel(QWidget):
         if level is not None:
             edits = [(p, ln, new) for p, _n, s, ln in dialog_fields(level)
                      if same_script(s.value, self.script_name) and ln.value.strip().lower() == old.strip().lower()]
-        others = self._other_levels(old)
+        others, unreadable = self._other_levels(old)
         text = [translate('dialogue', '%n Line field(s) of this level will be changed too:', None, len(edits))]
         text += ['  ' + describe(p) for p, _e, _v in edits[:10]]
         if others:
             text += ['', translate('dialogue', 'Other levels name this label in the same script. They are not changed '
                                                '(set Line to “{new}” there):').format(new=new)]
             text += ['  ' + o for o in others[:10]]
+        if unreadable:
+            text += ['', translate('dialogue', 'Not readable, not searched:')]
+            text += ['  ' + o for o in unreadable[:10]]
         box = msgbox.make(self, APP, translate('dialogue', 'Rename the label “{old}” to “{new}”').format(old=old, new=new))
         box.setInformativeText('\n'.join(text))
         ok = box.addButton(translate('dialogue', 'Rename'), QMessageBox.AcceptRole)
@@ -507,11 +546,12 @@ class DialoguePanel(QWidget):
         self._changed()
         self._select_label(name)
 
-    def _other_levels(self, label: str) -> list[str]:
-        """Other levels (game data, output folder) whose dialogue actions name the label in this script."""
+    def _other_levels(self, label: str) -> tuple[list[str], list[str]]:
+        """Other levels (game data, output folder) whose dialogue actions name the label in this script, and the
+        levels that could not be read (skipped, never blocking the rename)."""
         ds = self.win.ds
         if ds is None:
-            return []
+            return [], []
         own = (self.win.source or ('', ''))[1].replace('\\', '/').lower()
         files = {f.lower(): ('data', f) for f in ds.list('Levels/', '.zax')}
         out = self.win.output_dir()
@@ -520,19 +560,25 @@ class DialoguePanel(QWidget):
             for p in out_levels.rglob('*.zax'):
                 files[p.relative_to(out).as_posix().lower()] = ('file', p)
         needle = label.strip().lower().encode('latin-1', 'replace')
-        found = []
+        found, unreadable = [], []
+        from zaxtools.level import Level
         for key, (kind, ref) in sorted(files.items()):
             if key == own or own.endswith(key):
                 continue
-            data = ds.read(ref) if kind == 'data' else ref.read_bytes()
-            if needle not in data.lower():
+            short = key[len('levels/'):] if key.startswith('levels/') else key
+            try:
+                data = ds.read(ref) if kind == 'data' else ref.read_bytes()
+                if needle not in data.lower():
+                    continue
+                fields = dialog_fields(Level.from_bytes(data))
+            except (OSError, ValueError, KeyError, AttributeError):
+                unreadable.append(short)
                 continue
-            from zaxtools.level import Level
-            for _p, _n, s, ln in dialog_fields(Level.from_bytes(data)):
+            for _p, _n, s, ln in fields:
                 if same_script(s.value, self.script_name) and ln.value.strip().lower() == label.strip().lower():
-                    found.append(key[len('levels/'):] if key.startswith('levels/') else key)
+                    found.append(short)
                     break
-        return found
+        return found, unreadable
 
     # --- saving ------------------------------------------------------------------------------
     def save(self) -> bool:
@@ -558,13 +604,14 @@ class DialoguePanel(QWidget):
             msgbox.warning(self, APP, translate('dialogue', 'Cannot be saved: characters outside Latin-1 ({error}).'
                                                 ).format(error=e))
             return False
-        target.parent.mkdir(parents=True, exist_ok=True)
         try:
+            target.parent.mkdir(parents=True, exist_ok=True)
             safepath.atomic_write(target, data)
         except OSError as e:
             msgbox.warning(self, APP, translate('dialogue', 'The script is not saved: {error}').format(error=e))
             return False
         self.dirty = False
+        self.pending = {}
         self.source = str(target)
         self.saved(self.script_name)
         self._show_info()

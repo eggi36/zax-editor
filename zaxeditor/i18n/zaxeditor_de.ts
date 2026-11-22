@@ -731,6 +731,11 @@ Bitte den Ordner „Data“ oder die Data.dat des Spiels wählen.</translation>
     </message>
     <message>
         <location filename="../../zaxeditor/app.py"/>
+        <source>The open level was shown again with the new game data (its undo history starts anew).</source>
+        <translation>Das offene Level wurde mit den neuen Spieldaten neu angezeigt (sein Rückgängig-Verlauf beginnt neu).</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/app.py"/>
         <source>Model catalogue ready.</source>
         <translation>Modellkatalog fertig.</translation>
     </message>
@@ -875,6 +880,17 @@ Jeder Ordner außerhalb der Spieldaten und außerhalb des Editors selbst ist mö
     </message>
     <message>
         <location filename="../../zaxeditor/app.py"/>
+        <source>The level could not be read:
+{path}
+
+{error}</source>
+        <translation>Das Level konnte nicht gelesen werden:
+{path}
+
+{error}</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/app.py"/>
         <source>{path} already exists in the game data.
 Please choose another name or folder.</source>
         <translation>{path} gibt es schon in den Spieldaten.
@@ -907,6 +923,17 @@ existiert schon und wird beim Speichern überschrieben. Trotzdem anlegen?</trans
         <source>Loading level …</source>
         <translation>Lade Level …</translation>
     </message>
+    <message>
+        <location filename="../../zaxeditor/app.py"/>
+        <source>The level could not be opened:
+{path}
+
+{error}</source>
+        <translation>Das Level konnte nicht geöffnet werden:
+{path}
+
+{error}</translation>
+    </message>
     <message numerus="yes">
         <location filename="../../zaxeditor/app.py"/>
         <source>%n object(s) loaded</source>
@@ -919,6 +946,11 @@ existiert schon und wird beim Speichern überschrieben. Trotzdem anlegen?</trans
         <location filename="../../zaxeditor/app.py"/>
         <source>a file of the game data: it is read only, saving writes into the output folder</source>
         <translation>eine Datei der Spieldaten: Sie wird nur gelesen, Speichern schreibt in den Ausgabeordner</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/app.py"/>
+        <source>The level is not saved: its name “{name}” cannot be used below the output folder ({why}).</source>
+        <translation>Das Level wird nicht gespeichert: sein Name „{name}“ ist unterhalb des Ausgabeordners nicht verwendbar ({why}).</translation>
     </message>
     <message>
         <location filename="../../zaxeditor/app.py"/>
@@ -949,6 +981,11 @@ Bitte einen Ort außerhalb der Spieldaten wählen.</translation>
     </message>
     <message>
         <location filename="../../zaxeditor/app.py"/>
+        <source>the way points (.way)</source>
+        <translation>die Wegpunkte (.way)</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/app.py"/>
         <source>Copy “{file}” next to it (the way points as the game builds them).</source>
         <translation>„{file}“ daneben kopieren (die Wegpunkte, wie das Spiel sie baut).</translation>
     </message>
@@ -956,6 +993,16 @@ Bitte einen Ort außerhalb der Spieldaten wählen.</translation>
         <location filename="../../zaxeditor/app.py"/>
         <source>Delete “{file}” there – the game rebuilds the way points when loading.</source>
         <translation>Dort „{file}“ löschen – das Spiel baut die Wegpunkte beim Laden neu.</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/app.py"/>
+        <source>the mini map</source>
+        <translation>die Minikarte</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/app.py"/>
+        <source>the mini map placeholders</source>
+        <translation>die Platzhalter der Minikarte</translation>
     </message>
     <message>
         <location filename="../../zaxeditor/app.py"/>
@@ -1006,6 +1053,11 @@ To test in the game:
 
 Zum Testen im Spiel:
 {steps}</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/app.py"/>
+        <source>Not written ({what}): {error}</source>
+        <translation>Nicht geschrieben ({what}): {error}</translation>
     </message>
     <message>
         <location filename="../../zaxeditor/app.py"/>
@@ -1081,6 +1133,11 @@ Die Datei wird trotzdem gespeichert.</numerusform>
         <location filename="../../zaxeditor/app.py"/>
         <source>Level check: {summary} (window “Level check”)</source>
         <translation>Levelprüfung: {summary} (Fenster „Levelprüfung“)</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/app.py"/>
+        <source>The way point map could not be built ({error}); an older “{file}” there is deleted.</source>
+        <translation>Die Wegpunktkarte konnte nicht berechnet werden ({error}); eine ältere „{file}“ dort wird gelöscht.</translation>
     </message>
     <message>
         <location filename="../../zaxeditor/app.py"/>
@@ -1240,6 +1297,11 @@ Die Datei wird trotzdem gespeichert.</numerusform>
         <location filename="../../zaxeditor/apptools.py"/>
         <source>Open a level first</source>
         <translation>Zuerst ein Level öffnen</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/app.py"/>
+        <source>Model not in this game data: {model}</source>
+        <translation>Modell nicht in diesen Spieldaten: {model}</translation>
     </message>
     <message>
         <location filename="../../zaxeditor/app.py"/>
@@ -1502,6 +1564,23 @@ Delete anyway?</source>
 {list}
 
 Trotzdem löschen?</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../zaxeditor/app.py"/>
+        <source>Delete %n object(s)</source>
+        <translation>
+            <numerusform>%n Objekt löschen</numerusform>
+            <numerusform>%n Objekte löschen</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/app.py"/>
+        <source>An unexpected error occurred; the last action may be incomplete:
+
+{error}</source>
+        <translation>Ein unerwarteter Fehler ist aufgetreten; die letzte Aktion ist womöglich unvollständig:
+
+{error}</translation>
     </message>
 </context>
 <context>
@@ -2126,8 +2205,18 @@ Quelle: {source}</translation>
     </message>
     <message>
         <location filename="../../zaxeditor/dialogue.py"/>
+        <source>Discarding also sets the level’s Line fields of the renamed label(s) back.</source>
+        <translation>Beim Verwerfen werden auch die Line-Felder des Levels für die umbenannten Labels zurückgesetzt.</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/dialogue.py"/>
         <source>The script “{script}” has unsaved changes. Save them?</source>
         <translation>Das Skript „{script}“ hat ungespeicherte Änderungen. Speichern?</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/dialogue.py"/>
+        <source>The script “Levels/{script}.RDS” could not be read: {error}</source>
+        <translation>Das Skript „Levels/{script}.RDS“ konnte nicht gelesen werden: {error}</translation>
     </message>
     <message>
         <location filename="../../zaxeditor/dialogue.py"/>
@@ -2291,6 +2380,11 @@ Das Spiel liest eine Zeile, die mit „:“ beginnt, als neues Label und übersp
         <location filename="../../zaxeditor/dialogue.py"/>
         <source>Other levels name this label in the same script. They are not changed (set Line to “{new}” there):</source>
         <translation>Andere Level nennen dieses Label im selben Skript. Sie werden nicht geändert (dort Line auf „{new}“ setzen):</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/dialogue.py"/>
+        <source>Not readable, not searched:</source>
+        <translation>Nicht lesbar, nicht durchsucht:</translation>
     </message>
     <message>
         <location filename="../../zaxeditor/dialogue.py"/>
@@ -10461,6 +10555,13 @@ Mit „Speichern unter …“ dort speichern.</translation>
     </message>
     <message>
         <location filename="../../zaxeditor/gametest.py"/>
+        <source>A file of the level has “=” in its path, which the test job cannot pass on:
+{path}</source>
+        <translation>Eine Datei des Levels hat „=“ im Pfad, das der Testauftrag nicht weitergeben kann:
+{path}</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/gametest.py"/>
         <source>Test in game: {map}</source>
         <translation>Im Spiel testen: {map}</translation>
     </message>
@@ -11013,6 +11114,11 @@ Durch welche Textur ersetzen?</numerusform>
     </message>
     <message>
         <location filename="../../zaxeditor/importdlg.py"/>
+        <source>Image size {w}×{h} outside 1 … {max}.</source>
+        <translation>Bildgröße {w}×{h} außerhalb 1 … {max}.</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/importdlg.py"/>
         <source>Not readable: {error}</source>
         <translation>Nicht lesbar: {error}</translation>
     </message>
@@ -11061,6 +11167,21 @@ Durch welche Textur ersetzen?</numerusform>
         <location filename="../../zaxeditor/importdlg.py"/>
         <source>The number of images must divide by the {rotations} rotations.</source>
         <translation>Die Zahl der Bilder muss durch die {rotations} Drehungen teilbar sein.</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/importdlg.py"/>
+        <source>Only characters from Latin-1 are allowed: {text}</source>
+        <translation>Nur Zeichen aus Latin-1 sind erlaubt: {text}</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/importdlg.py"/>
+        <source>Not allowed in a file name (* ? &quot; &lt; &gt; | or a control character): {text}</source>
+        <translation>In einem Dateinamen nicht erlaubt (* ? &quot; &lt; &gt; | oder ein Steuerzeichen): {text}</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/importdlg.py"/>
+        <source>A name or folder ends in a dot or a space (Windows drops them).</source>
+        <translation>Ein Name oder Ordner endet mit einem Punkt oder Leerzeichen (Windows lässt sie weg).</translation>
     </message>
     <message>
         <location filename="../../zaxeditor/importdlg.py"/>
@@ -12105,6 +12226,11 @@ Durch welche Textur ersetzen?</numerusform>
     </message>
     <message>
         <location filename="../../zaxeditor/newleveldlg.py"/>
+        <source>A folder or the name ends with a space or a dot (Windows drops them).</source>
+        <translation>Ein Ordner oder der Name endet mit einem Leerzeichen oder Punkt (Windows lässt sie weg).</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/newleveldlg.py"/>
         <source>Only characters from Latin-1 (no special characters from outside Western Europe).</source>
         <translation>Nur Zeichen aus Latin-1 (keine Sonderzeichen außerhalb Westeuropas).</translation>
     </message>
@@ -12121,6 +12247,17 @@ Durch welche Textur ersetzen?</numerusform>
 </context>
 <context>
     <name>outputdir</name>
+    <message>
+        <location filename="../../zaxeditor/outputdir.py"/>
+        <source>This folder lies inside the game data:
+{path}
+
+The editor never writes into the game data. Please choose another folder.</source>
+        <translation>Dieser Ordner liegt in den Spieldaten:
+{path}
+
+Der Editor schreibt nie in die Spieldaten. Bitte wähle einen anderen Ordner.</translation>
+    </message>
     <message>
         <location filename="../../zaxeditor/outputdir.py"/>
         <source>Nothing can be written into this folder:
@@ -12153,17 +12290,6 @@ An update replaces it, and it may be read-only. Please choose a folder outside i
 {path}
 
 Ein Update ersetzt ihn, und er ist eventuell schreibgeschützt. Bitte wähle einen Ordner außerhalb, zum Beispiel in deinen Dokumenten.</translation>
-    </message>
-    <message>
-        <location filename="../../zaxeditor/outputdir.py"/>
-        <source>This folder lies inside the game data:
-{path}
-
-The editor never writes into the game data. Please choose another folder.</source>
-        <translation>Dieser Ordner liegt in den Spieldaten:
-{path}
-
-Der Editor schreibt nie in die Spieldaten. Bitte wähle einen anderen Ordner.</translation>
     </message>
 </context>
 <context>
@@ -13779,6 +13905,15 @@ never – verfällt (wie CExpireMapAction)</translation>
         <location filename="../../zaxeditor/viewer.py"/>
         <source>Written: {path}</source>
         <translation>Geschrieben: {path}</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/viewer.py"/>
+        <source>Not written: {path}
+
+{error}</source>
+        <translation>Nicht geschrieben: {path}
+
+{error}</translation>
     </message>
     <message>
         <location filename="../../zaxeditor/viewer.py"/>

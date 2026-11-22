@@ -167,6 +167,8 @@ tools/             (selftest_ui.py here, the rest in zax-formats since 2026-11-0
   selftest_ground_tga.py  the mod ground textures (step 41): listing, reading, drawing, level check, texture choice
   selftest_edit_tools.py  the tools of step 43 (offscreen): the Scrap Book's files, the rules, and with game data every
                    tool through the window on shipped levels; --compare: the port's entries written again byte for byte
+                   (the settings in a temporary INI file: ZAX_EDITOR_SETTINGS, zaxeditor.settings(); never the
+                   user's own settings, review 5 P63-1, 2026-11-22)
   package_macos.sh / package_windows.sh   test packages (README "Packages"): the macOS app (PyInstaller, ad hoc
                    signed) and the portable Windows folder (embeddable Python + wheels, assembled on the Mac); their
                    parts in package/ (spec, starter.c, assemble_windows.py, notices, zax_pkg_smoke.py: smoke test with

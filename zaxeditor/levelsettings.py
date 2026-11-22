@@ -8,6 +8,8 @@ replace the block).
 """
 from __future__ import annotations
 
+import copy
+
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QBrush, QColor, QFont, QUndoCommand
 from PySide6.QtWidgets import QHBoxLayout, QMenu, QPushButton, QTreeWidgetItem
@@ -19,7 +21,7 @@ from zaxtools.transition import spawn_points
 
 from . import msgbox
 from .i18n import translate
-from .props import NODE_ROLE, EditCommand, InsertEntryCommand, MultiEditCommand, PropertyPanel
+from .props import NODE_ROLE, EditCommand, InsertEntryCommand, MultiEditCommand, PropertyPanel, insert_index
 
 ROOT_CLASS = 'CLayerSaveData'
 GROUP_ROLE = Qt.UserRole + 20
@@ -193,6 +195,14 @@ class LevelSettingsPanel(PropertyPanel):
                 self._push(ReplaceItemCommand(text, root, old, tf.Entry('Music Mix', ''), self._changed))
             return
         if isinstance(old, tf.Node):
+            if any(not isinstance(old.item(k), tf.Entry) for k in header.SONG_KEYS):
+                # a song line is missing (a hand-made level): the block again with the songs added after its own
+                # lines, the lines it has kept as they are (review 5, P67-6)
+                new = copy.deepcopy(old)
+                for key, song in zip(header.SONG_KEYS, songs):
+                    new.set(key, song)
+                self._push(ReplaceItemCommand(text, root, old, new, self._changed))
+                return
             edits = []
             for key, song in zip(header.SONG_KEYS, songs):
                 e = old.item(key)
@@ -202,3 +212,7 @@ class LevelSettingsPanel(PropertyPanel):
                 self._push(MultiEditCommand(text, edits, self._changed))
         elif old is not None:
             self._push(ReplaceItemCommand(text, root, old, header.music_node(songs), self._changed))
+        else:       # no Music Mix at all: the block where the game's writer puts it (else at the end)
+            order = [f['name'] for f in self.schema.fields(ROOT_CLASS)] if self.schema is not None else []
+            i = insert_index(root, order, 'Music Mix') if 'Music Mix' in order else len(root.children)
+            self._push(InsertEntryCommand(self.part, root, i, header.music_node(songs), self._changed))

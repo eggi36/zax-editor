@@ -151,9 +151,10 @@ class ModelBrowser(QWidget):
     # --- Data ----------------------------------------------------------------------
     def set_catalog(self, catalog: Catalog, sprites: SpriteCache, cache_dir: Path) -> None:
         self.catalog, self.sprites = catalog, sprites
-        self.thumb_dir = cache_dir / f'vorschau-{catalog.signature[:16]}-v{THUMB_VERSION}{ratio_suffix()}'
+        self.thumb_dir = cache_dir / f'thumbs-{catalog.signature[:16]}-v{THUMB_VERSION}{ratio_suffix()}'
         self.thumb_dir.mkdir(parents=True, exist_ok=True)
-        for old in cache_dir.glob('vorschau-*'):                    # remove outdated thumbnails
+        # remove outdated thumbnails (and the folders of the former German name "vorschau-", until 2026-11-21)
+        for old in [*cache_dir.glob('thumbs-*'), *cache_dir.glob('vorschau-*')]:
             if old != self.thumb_dir and old.is_dir():
                 shutil.rmtree(old, ignore_errors=True)
         self._build_folders()
@@ -285,10 +286,11 @@ class ModelBrowser(QWidget):
             self.details.setText(self._empty_details())
             return
         info = self.catalog[it.data(PATH_ROLE)]
-        cls = info.cls + (' · ' + translate('models', 'AI {ai}').format(ai=info.ai) if info.ai else '')
+        esc = html.escape          # names from model files and levels: plain text in the rich-text label
+        cls = esc(info.cls) + (' · ' + translate('models', 'AI {ai}').format(ai=esc(info.ai)) if info.ai else '')
         if info.uses:
             src = translate('models', '{count}× in levels, e.g. “{example}”').format(count=info.uses,
-                                                                                     example=info.example)
+                                                                                     example=esc(info.example))
         elif self._use(info) is None and not info.own:
             src = '◇ ' + translate('models', 'Occurs in no level (class from the model header).')
         else:
@@ -297,7 +299,8 @@ class ModelBrowser(QWidget):
             if reasons:
                 src += '<br><span style="color:gray">' + '<br>'.join(html.escape(r) for r in reasons) + '</span>'
         how = {
-            'default': translate('models', 'Created with the default object of the model ({cls}).').format(cls=info.cls),
+            'default': translate('models', 'Created with the default object of the model ({cls}).').format(
+                cls=esc(info.cls)),
             'no-default': translate('models', 'The model has no default object: minimal object (enough for decoration, '
                                               'effects, pickups).'),
             'unreadable': '⚠ ' + translate('models', 'Model header not readable – minimal object. Figures lack AI and '
@@ -306,9 +309,9 @@ class ModelBrowser(QWidget):
                                                  'Zax.exe).'),
         }.get(info.head, '')
         src += '<br>' + how + ' ' + translate('models', 'Start sequence “{sequence}”.').format(
-            sequence=info.default_sequence)
-        seqs = ', '.join(info.sequences[:12]) + (' …' if len(info.sequences) > 12 else '')
-        self.details.setText(f'<b>{info.path}</b><br>{cls}<br>{src}<br><span style="color:gray">'
+            sequence=esc(info.default_sequence or ''))
+        seqs = esc(', '.join(info.sequences[:12])) + (' …' if len(info.sequences) > 12 else '')
+        self.details.setText(f'<b>{esc(info.path)}</b><br>{cls}<br>{src}<br><span style="color:gray">'
                              + translate('models', 'Sequences: {list}').format(list=seqs) + '</span>')
 
     def _context_menu(self, pos) -> None:

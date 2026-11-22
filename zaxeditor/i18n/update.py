@@ -89,6 +89,11 @@ def extract(files: list[Path] | None = None) -> dict[tuple[str, str], Message]:
             dis = _literal(n.args[2]) if len(n.args) > 2 else None
             numerus = name == 'translate' and (len(n.args) > 3 or any(k.arg == 'n' for k in n.keywords))
             m = out.setdefault((ctx, text), Message(ctx, text, numerus, dis or ''))
+            if m.disambiguation != (dis or ''):
+                # the .ts files here are keyed by (context, source): two calls that differ only in their
+                # disambiguation would be merged silently (review 5, P66-9). Refused until a call needs it.
+                raise SystemExit(f'{rel}:{n.lineno}: "{text[:40]}" in context {ctx} with another disambiguation '
+                                 f'({dis!r} vs {m.disambiguation!r}): not supported by zaxeditor.i18n.update')
             m.numerus |= numerus
             m.locations.append((rel, n.lineno))
     return out

@@ -33,6 +33,7 @@ from PySide6.QtWidgets import (QGraphicsItem, QGraphicsPathItem,
                                QStyle)
 
 from zaxtools import anim, children
+from zaxtools import textformat as tf
 from zaxtools.level import Level, LevelPart
 from zaxtools.render import EDITOR_PREFIX, Assets, Ground, on_ground, surface_kind
 
@@ -49,6 +50,17 @@ Z_POLY = 1e7
 HANDLE = 5               # half edge length of the point handles in screen pixels
 GRID = 64                # spacing of the ground grid points in world pixels
 GRID_MIN_PX = 6          # only draw the grid once the lines are this far apart
+
+
+def _number(v) -> float:
+    """A field as a number the way a hand-made or foreign file may hold it: empty, not numeric or not finite is 0
+    (instead of raising while the scene is built)."""
+    try:
+        f = float(v or 0)
+    except (TypeError, ValueError):
+        return 0.0
+    return f if math.isfinite(f) else 0.0
+
 
 POLY_COLORS = {
     'CFreeRangePoly': QColor(0, 230, 255),
@@ -486,8 +498,9 @@ class ChildItem(PartItem):
         return self.owner.model_pos() + QPointF(x, y)
 
     def shift_model(self, dx: float, dy: float) -> None:
-        if self.part.position is None:
-            self.part.position = (dx, dy)      # the game's default 0/0 plus the move
+        if self.part.position is None:      # the game's default 0 for a missing line plus the move (one line kept)
+            x, y = (_number(self.part.get(f'Position {a}')) for a in 'XY')
+            self.part.position = (x + dx, y + dy)
         else:
             self.part.shift(dx, dy)
         self.sync_from_model()
@@ -586,7 +599,7 @@ class SurfaceItem(QGraphicsPolygonItem):
         r = self.polygon().boundingRect().translated(self.pos())
         if r.isEmpty():
             return
-        key = math.ceil(r.bottom()) + int(float(self.part.get('YSort') or 0))
+        key = math.ceil(r.bottom()) + int(_number(self.part.get('YSort')))
         self.setZValue((Z_LOW if self.ground else 0) + key + r.left() * 1e-5)
 
     def itemChange(self, change, value):
@@ -969,10 +982,13 @@ class GroundTiles(QObject):
         gen, key, version, words = result
         with self._cond:
             self._busy.discard(key)
-            current = gen == self.gen and version == self.versions.get(key, 0) and words is not None
-            if not current and gen == self.gen:
+            fresh = gen == self.gen and version == self.versions.get(key, 0)
+            current = fresh and words is not None
+            if gen == self.gen and not fresh:
                 self._high.insert(0, key)           # computed from a former grid: once more
                 self._cond.notify()
+            elif fresh and words is None:
+                self.done.add(key)                  # its computation failed: it stays empty, not retried forever
         if not current or self._stop:       # a level closed meanwhile: its items are gone
             return
         s, tx, ty = key
@@ -1046,6 +1062,9 @@ class MoveCommand(QUndoCommand):
     def __init__(self, scene: 'MapScene', items, dx: float, dy: float):
         super().__init__(translate('scene', 'Move %n object(s)', None, len(items)))
         self.scene, self.parts, self.dx, self.dy = scene, [it.part for it in items], dx, dy
+        # the position lines a part did not have (a child object at its parent's 0/0): taken out again on undo, so
+        # the file is the same as before byte for byte
+        self.missing = [[k for k in ('Position X', 'Position Y') if p.get(k) is None] for p in self.parts]
 
     def _shift(self, dx, dy):
         for p in self.parts:
@@ -1058,6 +1077,13 @@ class MoveCommand(QUndoCommand):
 
     def undo(self):
         self._shift(-self.dx, -self.dy)
+        for p, keys in zip(self.parts, self.missing):
+            if keys:
+                p.node.children[:] = [c for c in p.node.children if getattr(c, 'key', None) not in keys
+                                      or not isinstance(c, tf.Entry)]
+                it = self.scene.item_for(p)
+                if it is not None:
+                    it.sync_from_model()
 
 
 class MapScene(QGraphicsScene):

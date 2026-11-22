@@ -156,6 +156,14 @@ The file is saved anyway.</numerusform>
             <numerusform>{cls} with %n points created</numerusform>
         </translation>
     </message>
+    <message numerus="yes">
+        <location filename="../../zaxeditor/app.py"/>
+        <source>Delete %n object(s)</source>
+        <translation>
+            <numerusform>Delete %n object</numerusform>
+            <numerusform>Delete %n objects</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>apptools</name>

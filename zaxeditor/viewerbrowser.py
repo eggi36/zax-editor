@@ -3,7 +3,9 @@ folder, with search and thumbnails (cached on disk, drawn by zaxtools.preview li
 from __future__ import annotations
 
 import hashlib
+import re
 import shutil
+import time
 from pathlib import Path
 
 import numpy as np
@@ -18,9 +20,22 @@ from .i18n import QT_TRANSLATE_NOOP, translate
 from .icons import hidpi_pixmap, ratio_suffix, scaled_hidpi, screen_ratio, style_splitter
 
 THUMB = 88
+STALE_DAYS = 60           # another data set's or screen ratio's thumbnails: kept while used, removed after this
 THUMB_VERSION = 4          # increase when the drawing of thumbnails changes (2: Auto-Animate at the still frame, 3: 8-bit opacity steps, 4: Retina, small images enlarged sharp)
 TILE_BG = QColor(38, 38, 38)
 KEY_ROLE = Qt.UserRole
+
+
+def _outdated(folder: Path) -> bool:
+    """A thumbnail folder of another THUMB_VERSION, or one not used for STALE_DAYS (the folders of other game data
+    and of another screen ratio stay: two data sets or two viewers no longer delete each other's set)."""
+    m = re.match(r'viewer-[0-9a-f]*-v(\d+)', folder.name)
+    if m is None or int(m.group(1)) != THUMB_VERSION:
+        return True
+    try:
+        return time.time() - folder.stat().st_mtime > STALE_DAYS * 86400
+    except OSError:
+        return False
 KIND_TEXTS = {'model': QT_TRANSLATE_NOOP('viewer', 'Models'), 'sequence': QT_TRANSLATE_NOOP('viewer', 'Image sequences'),
               'frame': QT_TRANSLATE_NOOP('viewer', 'Images'), 'font': QT_TRANSLATE_NOOP('viewer', 'Fonts')}
 
@@ -88,8 +103,12 @@ class ItemBrowser(QWidget):
         self.ds, self.palette = ds, palette
         self.thumb_dir = cache_dir / f'viewer-{signature[:16]}-v{THUMB_VERSION}{ratio_suffix()}'
         self.thumb_dir.mkdir(parents=True, exist_ok=True)
+        try:
+            self.thumb_dir.touch()                              # in use: its age counts from now (_outdated)
+        except OSError:
+            pass
         for old in cache_dir.glob('viewer-*'):                  # remove outdated thumbnails
-            if old != self.thumb_dir and old.is_dir():
+            if old != self.thumb_dir and old.is_dir() and _outdated(old):
                 shutil.rmtree(old, ignore_errors=True)
         self.grid.clear()
         self._items.clear()
@@ -219,7 +238,7 @@ class ItemBrowser(QWidget):
             t = i / base.seq.fps if base and base.seq.fps > 0 else 0.0       # Auto-Animate layers at that frame
             box = preview.content_box(layers, [0.0], margin=1)
             img, drawn = preview.compose(layers, 0.0, i, t, False, box, 'grey')
-        except (OSError, ValueError, KeyError, IndexError):
+        except Exception:       # noqa: BLE001 - a broken file (also struct.error, ZeroDivisionError): an empty tile
             drawn = []
         if drawn:
             small = scaled_hidpi(QPixmap.fromImage(to_qimage(img)), THUMB - 6, THUMB - 6)

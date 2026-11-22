@@ -6,9 +6,11 @@ from __future__ import annotations
 
 import html
 import re
+import struct
 from pathlib import Path
 
 import numpy as np
+from PIL import Image
 from PySide6.QtCore import QPointF, Qt
 from PySide6.QtGui import QColor, QImage, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFileDialog,
@@ -36,6 +38,7 @@ HOT = (('bottom-centre', QT_TRANSLATE_NOOP('importdlg', 'Bottom centre')),
        ('top-left', QT_TRANSLATE_NOOP('importdlg', 'Top left')),
        ('custom', QT_TRANSLATE_NOOP('importdlg', 'Custom')))
 PREVIEW = 220
+MAX_SIDE = 2048           # zaxtools.imageimport.check's limit of an image side, also for "Frames of an existing model"
 
 
 def _qimage(rgba: np.ndarray) -> QImage:
@@ -175,8 +178,13 @@ class ImportDialog(QDialog):
     def set_files(self, files) -> None:
         self.paths = ii.series(files)
         try:
+            for p in self.paths:     # the size from the header first: no huge image is decoded at all
+                with Image.open(p) as im:
+                    if not (0 < im.width <= MAX_SIDE and 0 < im.height <= MAX_SIDE):
+                        raise ValueError(translate('importdlg', 'Image size {w}×{h} outside 1 … {max}.').format(
+                            w=im.width, h=im.height, max=MAX_SIDE) + f' ({p.name})')
             self.images = [ii.load_png(p) for p in self.paths]
-        except OSError as e:
+        except (OSError, ValueError, Image.DecompressionBombError) as e:
             msgbox.warning(self, self.windowTitle(), translate('importdlg', 'Not readable: {error}').format(error=e))
             self.paths, self.images = [], []
         names = ', '.join(p.name for p in self.paths[:4]) + (' …' if len(self.paths) > 4 else '')
@@ -265,9 +273,12 @@ class ImportDialog(QDialog):
         if not self.ds.exists(rel):
             return None
         own = self.out_dir / rel
-        data = own.read_bytes() if own.is_file() else self.ds.read(rel)
-        return next((s for s in mdl.read_sequences(data) if s.name.lower() == self.sequence.currentText().lower()),
-                    None)
+        try:
+            data = own.read_bytes() if own.is_file() else self.ds.read(rel)
+            seqs = mdl.read_sequences(data)
+        except (OSError, ValueError, KeyError, IndexError, struct.error):    # a broken model: "no such sequence"
+            return None
+        return next((s for s in seqs if s.name.lower() == self.sequence.currentText().lower()), None)
 
     def _fill_rotations(self) -> None:
         s = self._replace_sequence()
@@ -317,6 +328,7 @@ class ImportDialog(QDialog):
     def problems(self) -> list[str]:
         if self.key() == 'replace':
             out = [] if self.images else [translate('importdlg', 'Choose the PNG files first.')]
+            out += self._size_problems()      # the same limit as a new import (review 5, P67-2)
             if self.catalog is None or self.target.currentText() not in self.catalog.models:
                 out.append(translate('importdlg', 'Unknown model.'))
             s = self._replace_sequence()
@@ -333,7 +345,33 @@ class ImportDialog(QDialog):
             return out
         if not self.images:
             return [translate('importdlg', 'Choose the PNG files first.')]
-        return ii.check(self.spec())             # zaxtools texts, translated through zaxtools.i18n
+        return ii.check(self.spec()) + self._name_problems()   # zaxtools texts, translated through zaxtools.i18n
+
+    def _size_problems(self) -> list[str]:
+        for im in self.images:
+            h, w = im.shape[:2]
+            if not (0 < w <= MAX_SIDE and 0 < h <= MAX_SIDE):
+                return [translate('importdlg', 'Image size {w}×{h} outside 1 … {max}.').format(w=w, h=h, max=MAX_SIDE)]
+        return []
+
+    def _name_problems(self) -> list[str]:
+        """What zaxtools' check lets through but the game or the level file cannot use (review 5, P67-3): the name,
+        folder and sequence go into ``Model=`` and file names, so Latin-1 only, none of * ? " < > | (not allowed in a
+        Windows file name) and no folder or name ending in a dot or a space (Windows drops them)."""
+        spec = self.spec()
+        out = []
+        for text in (spec.name, spec.folder, spec.sequence):
+            try:
+                text.encode('latin-1')
+            except UnicodeEncodeError:
+                out.append(translate('importdlg', 'Only characters from Latin-1 are allowed: {text}').format(text=text))
+                continue
+            if any(c in text for c in '*?"<>|') or any(ord(c) < 32 for c in text):
+                out.append(translate('importdlg', 'Not allowed in a file name (* ? " < > | or a control character): '
+                                                  '{text}').format(text=text))
+        if any(seg != seg.rstrip(' .') for seg in [spec.name, *spec.folder.split('/')] if seg):
+            out.append(translate('importdlg', 'A name or folder ends in a dot or a space (Windows drops them).'))
+        return out
 
     def _update(self, *_):
         self._draw_preview()
@@ -352,10 +390,10 @@ class ImportDialog(QDialog):
         tg = self.targets()
         exist = [t for t in tg if (self.out_dir / t).exists()]
         lines.append(translate('importdlg', 'Writes into the output folder: {files}').format(
-            files=', '.join(tg)))
+            files=html.escape(', '.join(tg))))
         if exist:
             lines.append('<span style="color:#d08000">' + translate('importdlg', 'Replaces: {files}').format(
-                files=', '.join(exist)) + '</span>')
+                files=html.escape(', '.join(exist))) + '</span>')
         if self.key() == 'replace':
             lines.append(translate('importdlg', 'Copied below Data/ the copy replaces the model everywhere in the '
                                                 'game.'))
@@ -400,8 +438,8 @@ class ImportDialog(QDialog):
                 'importdlg', 'Replace the files in the output folder?\n{files}').format(
                 files='\n'.join(exist))) != QMessageBox.Yes:
             return
-        inv = self.ds.read(frm.INV_COLOR_TABLE15)
         try:
+            inv = self.ds.read(frm.INV_COLOR_TABLE15)
             if self.key() == 'replace':
                 files = self._replaced(inv)
                 self.model = self.target.currentText()
@@ -411,7 +449,7 @@ class ImportDialog(QDialog):
                 self.model = spec.model_path if spec.kind == 'model' else None
             forbidden = [self.ds.root] + ([self.ds.language_pack] if self.ds.language_pack else [])
             self.written = ii.write(files, self.out_dir, forbidden)
-        except (ValueError, OSError) as e:
+        except (ValueError, OSError, KeyError, struct.error) as e:
             msgbox.warning(self, self.windowTitle(), translate('importdlg', 'Import failed: {error}').format(error=e))
             return
         self.accept()

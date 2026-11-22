@@ -262,9 +262,10 @@ class ScrapBookPanel(QWidget):
         if self.assets is not None and self.sprites is not None:
             try:
                 nodes = scrapfile.parts_of(e.path.read_bytes())
-            except OSError:
-                nodes = []
-            self.preview.setPixmap(render_preview(nodes, self.assets, self.sprites))
+                pm = render_preview(nodes, self.assets, self.sprites)
+            except Exception:       # noqa: BLE001 - a broken entry or model file: no preview, never an error
+                pm = render_preview([], self.assets, self.sprites)
+            self.preview.setPixmap(pm)
         else:
             self.preview.clear()
 

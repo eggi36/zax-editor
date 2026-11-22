@@ -19,7 +19,13 @@ PYTHON=${PYTHON:-python3}
 # pyside6-addons only for QtMultimedia (the spec keeps only that: no media backend, no FFmpeg); soundfile decodes Ogg Vorbis
 PINS=(pyinstaller==6.22.3 pyside6-essentials==6.10.3 pyside6-addons==6.10.3 numpy==2.0.2 pillow==11.3.0 capstone==5.0.9
       pefile==2024.8.26 soundfile==0.13.1 cffi==2.0.0)
-VERSION=${ZAX_PKG_VERSION:-$(date +%Y.%m.%d)-$(git -C "$ROOT" rev-parse --short HEAD)$(git -C "$ROOT" diff --quiet HEAD -- zaxeditor tools || echo -dirty)}
+# "-dirty": any change in what the package ships, untracked files too, in zax-editor (zaxeditor, tools) and in
+# zax-formats (zaxtools): the packages copy every .py of both working trees (review 5, P63-4)
+ED_DIRTY=; FMT_DIRTY=
+[[ -z $(git -C "$ROOT" status --porcelain --untracked-files=all -- zaxeditor tools) ]] || ED_DIRTY=-dirty
+[[ -z $(git -C "$FORMATS" status --porcelain --untracked-files=all -- zaxtools) ]] || FMT_DIRTY=-dirty
+DIRTY=${ED_DIRTY:-$FMT_DIRTY}
+VERSION=${ZAX_PKG_VERSION:-$(date +%Y.%m.%d)-$(git -C "$ROOT" rev-parse --short HEAD)$DIRTY}
 NAME=Zax-Editor-$VERSION-macos-arm64
 
 VENV=$OUT/venv-build
@@ -77,7 +83,7 @@ EOF
     echo "Zax Editor $VERSION (macOS arm64)"
     echo "Python $("$VENV/bin/python" -c 'import platform; print(platform.python_version())')"
     printf '%s\n' "${PINS[@]:1}"
-    echo "zax-editor $(git -C "$ROOT" rev-parse --short HEAD), zax-formats $(git -C "$FORMATS" rev-parse --short HEAD)"
+    echo "zax-editor $(git -C "$ROOT" rev-parse --short HEAD)$ED_DIRTY, zax-formats $(git -C "$FORMATS" rev-parse --short HEAD)$FMT_DIRTY"
 } > "$STAGE/VERSIONS.txt"
 
 ZIP=$OUT/$NAME.zip
