@@ -24,7 +24,7 @@ from zaxtools import textformat as tf
 from zaxtools.level import LevelPart, num
 from zaxtools.catalog import Catalog
 from zaxtools.exeschema import Schema, find_exe
-from zaxtools.links import DialogScripts, LinkIndex, rename_plan
+from zaxtools.links import DialogScripts, LinkIndex, name_problem, rename_plan
 from zaxtools import children as childlist
 from zaxtools import levelcheck
 from zaxtools import rules as rules_txt
@@ -2355,6 +2355,10 @@ class MainWindow(ToolsMixin, QMainWindow):
             text += ['', translate('app', 'Not changed – more objects are called “{old}”, these references keep '
                                           'hitting those:').format(old=old)] + lines(
                 plan.shared, lambda r: f'  {describe(r.part)}  [{r.action} · {r.entry.key}]')
+        if plan and plan.unsafe:        # a comma, a leading "$" or "#a-b#" in the new name (review 5 P61-6)
+            text += ['', translate('app', 'Not changed – in a reference {reason}, so these keep the old name:').format(
+                reason=name_problem(new))] + lines(
+                plan.unsafe, lambda r: f'  {describe(r.part)}  [{r.action} · {r.entry.key}]')
         if incoming:
             text += ['', translate('app', 'Transitions from other levels lead to this start point. They are not '
                                           'changed (set New Location there to “{new}”):').format(new=new)] + lines(

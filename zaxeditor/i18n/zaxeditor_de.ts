@@ -1454,6 +1454,11 @@ Die Datei wird trotzdem gespeichert.</numerusform>
     </message>
     <message>
         <location filename="../../zaxeditor/app.py"/>
+        <source>Not changed – in a reference {reason}, so these keep the old name:</source>
+        <translation>Nicht geändert – in einem Verweis {reason}, daher behalten diese den alten Namen:</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/app.py"/>
         <source>Transitions from other levels lead to this start point. They are not changed (set New Location there to “{new}”):</source>
         <translation>Übergänge aus anderen Levels führen zu diesem Startpunkt. Sie werden nicht geändert (dort New Location auf „{new}“ setzen):</translation>
     </message>
@@ -5544,13 +5549,13 @@ Das Spiel liest eine Zeile, die mit „:“ beginnt, als neues Label und übersp
     </message>
     <message>
         <location filename="../../zaxtools/fieldhelp.py"/>
-        <source>Meant as the portrait width in pixels. Not read by the conversation window (only saved and loaded); the window uses &quot;Portrait Y1&quot; + &quot;Portrait YDist&quot; and the portrait image&apos;s own size. Default 81.</source>
-        <translation>Gedacht als Porträtbreite in Pixeln. Wird vom Gesprächsfenster nicht gelesen (nur gespeichert und geladen); das Fenster verwendet „Portrait Y1“ + „Portrait YDist“ und die eigene Größe des Porträtbilds. Vorgabe 81.</translation>
+        <source>Meant as the portrait width in pixels. Not read by the conversation window (only saved and loaded); the window draws the portrait image in its own size. Default 81.</source>
+        <translation>Gedacht als Porträtbreite in Pixeln. Wird vom Gesprächsfenster nicht gelesen (nur gespeichert und geladen); das Fenster zeichnet das Porträtbild in seiner eigenen Größe. Vorgabe 81.</translation>
     </message>
     <message>
         <location filename="../../zaxtools/fieldhelp.py"/>
-        <source>Meant as the portrait height in pixels. Not read by the conversation window (only saved and loaded); the window uses &quot;Portrait Y1&quot; + &quot;Portrait YDist&quot; and the portrait image&apos;s own size. Default 77.</source>
-        <translation>Gedacht als Porträthöhe in Pixeln. Wird vom Gesprächsfenster nicht gelesen (nur gespeichert und geladen); das Fenster verwendet „Portrait Y1“ + „Portrait YDist“ und die eigene Größe des Porträtbilds. Vorgabe 77.</translation>
+        <source>Meant as the portrait height in pixels. Not read by the conversation window (only saved and loaded); the window draws the portrait image in its own size. Default 77.</source>
+        <translation>Gedacht als Porträthöhe in Pixeln. Wird vom Gesprächsfenster nicht gelesen (nur gespeichert und geladen); das Fenster zeichnet das Porträtbild in seiner eigenen Größe. Vorgabe 77.</translation>
     </message>
     <message>
         <location filename="../../zaxtools/fieldhelp.py"/>
@@ -5644,8 +5649,8 @@ Das Spiel liest eine Zeile, die mit „:“ beginnt, als neues Label und übersp
     </message>
     <message>
         <location filename="../../zaxtools/fieldhelp.py"/>
-        <source>Label of a line in a dialogue script (.RDS, the line &apos;:Label&apos;). „Line“ of a CZaxDialogAction names it; the lookup ignores case and takes the first label of that name. A name no action finds makes the game exit.</source>
-        <translation>Label einer Zeile in einem Dialogskript (.RDS, die Zeile „:Label“). „Line“ einer CZaxDialogAction nennt ihn; die Suche ignoriert Groß-/Kleinschreibung und nimmt das erste Label dieses Namens. Ein Name, den keine Aktion findet, beendet das Spiel.</translation>
+        <source>Label of a line in a dialogue script (.RDS, the line &apos;:Label&apos;). &apos;Line&apos; of a CZaxDialogAction names it; the lookup ignores the case of A-Z and takes the first label of that name. A &quot;Line&quot; naming a label the script does not have makes the game exit.</source>
+        <translation>Label einer Zeile in einem Dialogskript (.RDS, die Zeile „:Label“). „Line“ einer CZaxDialogAction nennt ihn; die Suche ignoriert Groß-/Kleinschreibung bei A–Z und nimmt das erste Label dieses Namens. Ein „Line“, das ein Label nennt, das es im Skript nicht gibt, beendet das Spiel.</translation>
     </message>
     <message>
         <location filename="../../zaxtools/fieldhelp.py"/>
@@ -5664,7 +5669,7 @@ Das Spiel liest eine Zeile, die mit „:“ beginnt, als neues Label und übersp
     </message>
     <message>
         <location filename="../../zaxtools/fieldhelp.py"/>
-        <source>Energy meter colour (HUD) of the filled part, dark end: only a meter wider than tall uses it, as a vertical gradient between this and „Charged Bright Color“ (bright at one third of the height).</source>
+        <source>Energy meter colour (HUD) of the filled part, dark end: only a meter wider than tall uses it, as a vertical gradient between this and &quot;Charged Bright Color&quot; (bright at one third of the height).</source>
         <translation>Farbe der Energieanzeige (HUD) für den gefüllten Teil, dunkles Ende: nur eine Anzeige, die breiter als hoch ist, nutzt sie, als senkrechten Verlauf zwischen dieser Farbe und „Charged Bright Color“ (hell auf einem Drittel der Höhe).</translation>
     </message>
     <message>
@@ -5679,27 +5684,27 @@ Das Spiel liest eine Zeile, die mit „:“ beginnt, als neues Label und übersp
     </message>
     <message>
         <location filename="../../zaxtools/fieldhelp.py"/>
-        <source>When set (1), the behaviour clears the object&apos;s flag „Visible“ as soon as it begins, then removes itself from the behaviour stack. 0 leaves that flag alone.</source>
+        <source>When set (1), the behaviour clears the object&apos;s flag &quot;Visible&quot; as soon as it begins, then removes itself from the behaviour stack. 0 leaves that flag alone.</source>
         <translation>Wenn gesetzt (1), löscht das Verhalten beim Beginn das Flag „Visible“ des Objekts und nimmt sich dann vom Verhaltensstapel. 0 lässt dieses Flag unverändert.</translation>
     </message>
     <message>
         <location filename="../../zaxtools/fieldhelp.py"/>
-        <source>When set (1), the behaviour clears the object&apos;s flag „Collideable“ as soon as it begins, then removes itself from the behaviour stack. 0 leaves that flag alone.</source>
+        <source>When set (1), the behaviour clears the object&apos;s flag &quot;Collideable&quot; as soon as it begins, then removes itself from the behaviour stack. 0 leaves that flag alone.</source>
         <translation>Wenn gesetzt (1), löscht das Verhalten beim Beginn das Flag „Collideable“ des Objekts und nimmt sich dann vom Verhaltensstapel. 0 lässt dieses Flag unverändert.</translation>
     </message>
     <message>
         <location filename="../../zaxtools/fieldhelp.py"/>
-        <source>When set (1), the behaviour clears the object&apos;s flag „Tries To Collide“ as soon as it begins, then removes itself from the behaviour stack. 0 leaves that flag alone.</source>
+        <source>When set (1), the behaviour clears the object&apos;s flag &quot;Tries To Collide&quot; as soon as it begins, then removes itself from the behaviour stack. 0 leaves that flag alone.</source>
         <translation>Wenn gesetzt (1), löscht das Verhalten beim Beginn das Flag „Tries To Collide“ des Objekts und nimmt sich dann vom Verhaltensstapel. 0 lässt dieses Flag unverändert.</translation>
     </message>
     <message>
         <location filename="../../zaxtools/fieldhelp.py"/>
-        <source>When set (1), the behaviour clears the object&apos;s flag „Stationary“ as soon as it begins, then removes itself from the behaviour stack. 0 leaves that flag alone.</source>
+        <source>When set (1), the behaviour clears the object&apos;s flag &quot;Stationary&quot; as soon as it begins, then removes itself from the behaviour stack. 0 leaves that flag alone.</source>
         <translation>Wenn gesetzt (1), löscht das Verhalten beim Beginn das Flag „Stationary“ des Objekts und nimmt sich dann vom Verhaltensstapel. 0 lässt dieses Flag unverändert.</translation>
     </message>
     <message>
         <location filename="../../zaxtools/fieldhelp.py"/>
-        <source>When set (1), the behaviour clears the object&apos;s flag „Active“ as soon as it begins, then removes itself from the behaviour stack. 0 leaves that flag alone.</source>
+        <source>When set (1), the behaviour clears the object&apos;s flag &quot;Active&quot; as soon as it begins, then removes itself from the behaviour stack. 0 leaves that flag alone.</source>
         <translation>Wenn gesetzt (1), löscht das Verhalten beim Beginn das Flag „Active“ des Objekts und nimmt sich dann vom Verhaltensstapel. 0 lässt dieses Flag unverändert.</translation>
     </message>
     <message>
@@ -5719,12 +5724,12 @@ Das Spiel liest eine Zeile, die mit „:“ beginnt, als neues Label und übersp
     </message>
     <message>
         <location filename="../../zaxtools/fieldhelp.py"/>
-        <source>1 plays the loop backwards (from the end wrapping to the last frame). With „Ping Pong“ the game switches this flag itself at each end. Ignored while „Synchronize“ is on.</source>
+        <source>1 plays the loop backwards (from the end wrapping to the last frame). With &quot;Ping Pong&quot; the game switches this flag itself at each end. Ignored while &quot;Synchronize&quot; is on.</source>
         <translation>1 spielt die Schleife rückwärts (am Anfang Sprung zum letzten Bild). Mit „Ping Pong“ schaltet das Spiel dieses Flag an jedem Ende selbst um. Wird ignoriert, solange „Synchronize“ an ist.</translation>
     </message>
     <message>
         <location filename="../../zaxtools/fieldhelp.py"/>
-        <source>1 turns the playing direction at each end instead of jumping back to the start (forwards, then backwards, …). Ignored while „Synchronize“ is on.</source>
+        <source>1 turns the playing direction at each end instead of jumping back to the start (forwards, then backwards, …). Ignored while &quot;Synchronize&quot; is on.</source>
         <translation>1 kehrt die Abspielrichtung an jedem Ende um, statt zum Anfang zurückzuspringen (vorwärts, dann rückwärts, …). Wird ignoriert, solange „Synchronize“ an ist.</translation>
     </message>
     <message>
@@ -5734,12 +5739,12 @@ Das Spiel liest eine Zeile, die mit „:“ beginnt, als neues Label und übersp
     </message>
     <message>
         <location filename="../../zaxtools/fieldhelp.py"/>
-        <source>Whether the loop is running (1, default). Beginning the behaviour and the message „Start Animation“ set it; with 0 the frame stands still. Mostly saved run-time state.</source>
+        <source>Whether the loop is running (1, default). Beginning the behaviour and the message &quot;Start Animation&quot; set it; with 0 the frame stands still. Mostly saved run-time state.</source>
         <translation>Ob die Schleife läuft (1, Standard). Der Beginn des Verhaltens und die Nachricht „Start Animation“ setzen es; mit 0 steht das Bild still. Meist gespeicherter Laufzeitzustand.</translation>
     </message>
     <message>
         <location filename="../../zaxtools/fieldhelp.py"/>
-        <source>Saved run-time state: set by the message „Stop Animation“; the loop then stops at its next end and the behaviour ends. Beginning or „Start Animation“ clears it.</source>
+        <source>Saved run-time state: set by the message &quot;Stop Animation&quot;; the loop then stops at its next end and the behaviour ends. Beginning or &quot;Start Animation&quot; clears it.</source>
         <translation>Gespeicherter Laufzeitzustand: gesetzt durch die Nachricht „Stop Animation“; die Schleife hält dann an ihrem nächsten Ende an und das Verhalten endet. Beginn oder „Start Animation“ löschen es.</translation>
     </message>
     <message>
@@ -5764,7 +5769,7 @@ Das Spiel liest eine Zeile, die mit „:“ beginnt, als neues Label und übersp
     </message>
     <message>
         <location filename="../../zaxtools/fieldhelp.py"/>
-        <source>Sequence set on the object when the behaviour begins (it also clears „Stationary“); the behaviour then removes itself. If the model lacks the sequence, the behaviour fails and is dropped. Empty only clears „Stationary“.</source>
+        <source>Sequence set on the object when the behaviour begins (it also clears &quot;Stationary&quot;); the behaviour then removes itself. If the model lacks the sequence, the behaviour fails and is dropped. Empty only clears &quot;Stationary&quot;.</source>
         <translation>Sequenz, die beim Beginn des Verhaltens am Objekt gesetzt wird (es löscht auch „Stationary“); danach nimmt sich das Verhalten vom Stapel. Fehlt die Sequenz im Modell, schlägt das Verhalten fehl und wird verworfen. Leer löscht nur „Stationary“.</translation>
     </message>
     <message>
@@ -5774,17 +5779,17 @@ Das Spiel liest eine Zeile, die mit „:“ beginnt, als neues Label und übersp
     </message>
     <message>
         <location filename="../../zaxtools/fieldhelp.py"/>
-        <source>Sequence set when the played sequence has reached its end (default „Idle“). Empty leaves the object on the end frame of the played sequence.</source>
+        <source>Sequence set when the played sequence has reached its end (default &quot;Idle&quot;). Empty leaves the object on the end frame of the played sequence.</source>
         <translation>Sequenz, die gesetzt wird, wenn die abgespielte Sequenz ihr Ende erreicht hat (Standard „Idle“). Leer lässt das Objekt auf dem Endbild der abgespielten Sequenz.</translation>
     </message>
     <message>
         <location filename="../../zaxtools/fieldhelp.py"/>
-        <source>Frame of „Done Sequence“ shown afterwards (from 0). -1 means its last frame; values past the end are clamped to the frame count.</source>
+        <source>Frame of &quot;Done Sequence&quot; shown afterwards (from 0). -1 means its last frame; values past the end are clamped to the frame count.</source>
         <translation>Bild von „Done Sequence“, das danach gezeigt wird (ab 0). -1 bedeutet ihr letztes Bild; Werte hinter dem Ende werden auf die Bildanzahl begrenzt.</translation>
     </message>
     <message>
         <location filename="../../zaxtools/fieldhelp.py"/>
-        <source>Saved run-time state: whether the object had „Stationary“ when the behaviour began; it gets the flag back at the end.</source>
+        <source>Saved run-time state: whether the object had &quot;Stationary&quot; when the behaviour began; it gets the flag back at the end.</source>
         <translation>Gespeicherter Laufzeitzustand: ob das Objekt beim Beginn des Verhaltens „Stationary“ hatte; es bekommt das Flag am Ende zurück.</translation>
     </message>
     <message>
@@ -5809,7 +5814,7 @@ Das Spiel liest eine Zeile, die mit „:“ beginnt, als neues Label und übersp
     </message>
     <message>
         <location filename="../../zaxtools/fieldhelp.py"/>
-        <source>1 (default): only objects with „Collideable“ can become the target. Active objects are required in any case.</source>
+        <source>1 (default): only objects with &quot;Collideable&quot; can become the target. Active objects are required in any case.</source>
         <translation>1 (Standard): nur Objekte mit „Collideable“ können Ziel werden. Aktive Objekte sind ohnehin Pflicht.</translation>
     </message>
     <message>
@@ -5819,12 +5824,12 @@ Das Spiel liest eine Zeile, die mit „:“ beginnt, als neues Label und übersp
     </message>
     <message>
         <location filename="../../zaxtools/fieldhelp.py"/>
-        <source>Object categories that may become the target (default „Player“).</source>
+        <source>Object categories that may become the target (default &quot;Player&quot;).</source>
         <translation>Objektkategorien, die Ziel werden dürfen (Standard „Player“).</translation>
     </message>
     <message>
         <location filename="../../zaxtools/fieldhelp.py"/>
-        <source>Saved run-time state: the object&apos;s „Stationary“ flag from before the turn (0 or 2097152); the turn clears the flag and restores it when done. Leave unchanged in a level.</source>
+        <source>Saved run-time state: the object&apos;s &quot;Stationary&quot; flag from before the turn (0 or 2097152); the turn clears the flag and restores it when done. Leave unchanged in a level.</source>
         <translation>Gespeicherter Laufzeitzustand: das „Stationary“-Flag des Objekts von vor der Drehung (0 oder 2097152); die Drehung löscht das Flag und stellt es am Ende wieder her. Im Level unverändert lassen.</translation>
     </message>
     <message>
@@ -5854,7 +5859,7 @@ Das Spiel liest eine Zeile, die mit „:“ beginnt, als neues Label und übersp
     </message>
     <message>
         <location filename="../../zaxtools/fieldhelp.py"/>
-        <source>No effect in the game: neither the turn nor the move behaviour reads this byte (only saved and loaded). The object&apos;s own „Facing Backwards“ is a different field.</source>
+        <source>No effect in the game: neither the turn nor the move behaviour reads this byte (only saved and loaded). The object&apos;s own &quot;Facing Backwards&quot; is a different field.</source>
         <translation>Keine Wirkung im Spiel: weder das Dreh- noch das Bewegungsverhalten liest dieses Byte (nur gespeichert und geladen). Das eigene „Facing Backwards“ des Objekts ist ein anderes Feld.</translation>
     </message>
     <message>
@@ -5944,7 +5949,7 @@ Das Spiel liest eine Zeile, die mit „:“ beginnt, als neues Label und übersp
     </message>
     <message>
         <location filename="../../zaxtools/fieldhelp.py"/>
-        <source>Sequence played while moving instead of „Walk“/„Run“/„Crouch“ by gait. Empty (default) uses the gait&apos;s sequence; a name the model lacks is reported as an error.</source>
+        <source>Sequence played while moving instead of &quot;Walk&quot;/&quot;Run&quot;/&quot;Crouch&quot; by gait. Empty (default) uses the gait&apos;s sequence; a name the model lacks is reported as an error.</source>
         <translation>Sequenz, die beim Bewegen statt „Walk“/„Run“/„Crouch“ je nach Gangart gespielt wird. Leer (Standard) nimmt die Sequenz der Gangart; ein Name, der dem Modell fehlt, wird als Fehler gemeldet.</translation>
     </message>
     <message>
@@ -5954,7 +5959,7 @@ Das Spiel liest eine Zeile, die mit „:“ beginnt, als neues Label und übersp
     </message>
     <message>
         <location filename="../../zaxtools/fieldhelp.py"/>
-        <source>Saved run-time state: seconds elapsed so far; the behaviour ends once it reaches „Num Seconds“. Leave at 0 in a level.</source>
+        <source>Saved run-time state: seconds elapsed so far; the behaviour ends once it reaches &quot;Num Seconds&quot;. Leave at 0 in a level.</source>
         <translation>Gespeicherter Laufzeitzustand: bisher vergangene Sekunden; das Verhalten endet, sobald „Num Seconds“ erreicht ist. Im Level auf 0 lassen.</translation>
     </message>
     <message>
@@ -5984,12 +5989,12 @@ Das Spiel liest eine Zeile, die mit „:“ beginnt, als neues Label und übersp
     </message>
     <message>
         <location filename="../../zaxtools/fieldhelp.py"/>
-        <source>Direction of the fade: „Transition In“ fades the object in over „Num Seconds“, „Transition Out“ fades it out.</source>
+        <source>Direction of the fade: &quot;Transition In&quot; fades the object in over &quot;Num Seconds&quot;, &quot;Transition Out&quot; fades it out.</source>
         <translation>Richtung der Überblendung: „Transition In“ blendet das Objekt über „Num Seconds“ ein, „Transition Out“ blendet es aus.</translation>
     </message>
     <message>
         <location filename="../../zaxtools/fieldhelp.py"/>
-        <source>1 (default) warps the object in: it fades in during the first third of „Warp Time“ while the effect dies down afterwards. 0 warps it out: the effect builds up over two thirds, then the object fades out.</source>
+        <source>1 (default) warps the object in: it fades in during the first third of &quot;Warp Time&quot; while the effect dies down afterwards. 0 warps it out: the effect builds up over two thirds, then the object fades out.</source>
         <translation>1 (Standard) lässt das Objekt herein-warpen: es blendet im ersten Drittel von „Warp Time“ ein, danach klingt der Effekt ab. 0 lässt es hinaus-warpen: der Effekt baut sich über zwei Drittel auf, dann blendet das Objekt aus.</translation>
     </message>
     <message>
@@ -6009,7 +6014,7 @@ Das Spiel liest eine Zeile, die mit „:“ beginnt, als neues Label und übersp
     </message>
     <message>
         <location filename="../../zaxtools/fieldhelp.py"/>
-        <source>Saved run-time state: whether the object had „Stationary“ before the warp; the flag is set again at the end.</source>
+        <source>Saved run-time state: whether the object had &quot;Stationary&quot; before the warp; the flag is set again at the end.</source>
         <translation>Gespeicherter Laufzeitzustand: ob das Objekt vor dem Warp „Stationary“ hatte; das Flag wird am Ende wieder gesetzt.</translation>
     </message>
     <message>
@@ -6029,7 +6034,7 @@ Das Spiel liest eine Zeile, die mit „:“ beginnt, als neues Label und übersp
     </message>
     <message>
         <location filename="../../zaxtools/fieldhelp.py"/>
-        <source>Priority of what was pushed last (Idle, Interruptable, SouldComplete, MustComplete). A new behaviour with a lower priority is refused; at „MustComplete“ nothing new is accepted until the stack is empty. Falls back to „Idle“ when empty.</source>
+        <source>Priority of what was pushed last (Idle, Interruptable, SouldComplete, MustComplete). A new behaviour with a lower priority is refused; at &quot;MustComplete&quot; nothing new is accepted until the stack is empty. Falls back to &quot;Idle&quot; when empty.</source>
         <translation>Priorität dessen, was zuletzt aufgelegt wurde (Idle, Interruptable, SouldComplete, MustComplete). Ein neues Verhalten mit niedrigerer Priorität wird abgelehnt; bei „MustComplete“ wird nichts Neues angenommen, bis der Stapel leer ist. Bei leerem Stapel wieder „Idle“.</translation>
     </message>
     <message>
@@ -6039,12 +6044,12 @@ Das Spiel liest eine Zeile, die mit „:“ beginnt, als neues Label und übersp
     </message>
     <message>
         <location filename="../../zaxtools/fieldhelp.py"/>
-        <source>Value the envelope starts from (-10000..10000; units depend on the use, e.g. seconds, degrees, pixels). When the owner resets it, the value jumps here and runs towards „End Value“.</source>
+        <source>Value the envelope starts from (-10000..10000; units depend on the use, e.g. seconds, degrees, pixels). When the owner resets it, the value jumps here and runs towards &quot;End Value&quot;.</source>
         <translation>Wert, bei dem die Hüllkurve beginnt (-10000..10000; Einheit je nach Verwendung, z. B. Sekunden, Grad, Pixel). Beim Zurücksetzen durch den Besitzer springt der Wert hierher und läuft auf „End Value“ zu.</translation>
     </message>
     <message>
         <location filename="../../zaxtools/fieldhelp.py"/>
-        <source>Value the envelope runs to; it stops exactly there, then „Ending Behavior“ decides what follows. Equal to „Start Value“ keeps a constant value.</source>
+        <source>Value the envelope runs to; it stops exactly there, then &quot;Ending Behavior&quot; decides what follows. Equal to &quot;Start Value&quot; keeps a constant value.</source>
         <translation>Wert, auf den die Hüllkurve zuläuft; sie hält genau dort an, dann entscheidet „Ending Behavior“, was folgt. Gleich „Start Value“ ergibt einen konstanten Wert.</translation>
     </message>
     <message>
@@ -6054,22 +6059,22 @@ Das Spiel liest eine Zeile, die mit „:“ beginnt, als neues Label und übersp
     </message>
     <message>
         <location filename="../../zaxtools/fieldhelp.py"/>
-        <source>What happens at the end: „Stop at end“ keeps the end value, „Restart from beginning“ jumps back to „Start Value“ and runs again, „Reverse Direction“ runs back and forth between both values.</source>
+        <source>What happens at the end: &quot;Stop at end&quot; keeps the end value, &quot;Restart from beginning&quot; jumps back to &quot;Start Value&quot; and runs again, &quot;Reverse Direction&quot; runs back and forth between both values.</source>
         <translation>Was am Ende passiert: „Stop at end“ behält den Endwert, „Restart from beginning“ springt zurück auf „Start Value“ und läuft erneut, „Reverse Direction“ läuft zwischen beiden Werten hin und her.</translation>
     </message>
     <message>
         <location filename="../../zaxtools/fieldhelp.py"/>
-        <source>Saved run-time state: the envelope&apos;s present value; the owner&apos;s reset sets it to „Start Value“ (particle emitters reset their envelopes when they start).</source>
+        <source>Saved run-time state: the envelope&apos;s present value; the owner&apos;s reset sets it to &quot;Start Value&quot; (particle emitters reset their envelopes when they start).</source>
         <translation>Gespeicherter Laufzeitzustand: der aktuelle Wert der Hüllkurve; das Zurücksetzen durch den Besitzer setzt ihn auf „Start Value“ (Partikel-Emitter setzen ihre Hüllkurven beim Start zurück).</translation>
     </message>
     <message>
         <location filename="../../zaxtools/fieldhelp.py"/>
-        <source>Saved run-time state: 1 while the value runs towards „End Value“, 0 while it runs back to „Start Value“ (Reverse Direction). Set to 1 by a reset.</source>
+        <source>Saved run-time state: 1 while the value runs towards &quot;End Value&quot;, 0 while it runs back to &quot;Start Value&quot; (Reverse Direction). Set to 1 by a reset.</source>
         <translation>Gespeicherter Laufzeitzustand: 1, solange der Wert auf „End Value“ zuläuft, 0, solange er zu „Start Value“ zurückläuft (Reverse Direction). Ein Zurücksetzen setzt 1.</translation>
     </message>
     <message>
         <location filename="../../zaxtools/fieldhelp.py"/>
-        <source>Saved run-time state: 1 or -1, the sign of the movement; a reset sets 1 when „End Value“ is above „Start Value“, else -1.</source>
+        <source>Saved run-time state: 1 or -1, the sign of the movement; a reset sets 1 when &quot;End Value&quot; is above &quot;Start Value&quot;, else -1.</source>
         <translation>Gespeicherter Laufzeitzustand: 1 oder -1, das Vorzeichen der Bewegung; ein Zurücksetzen setzt 1, wenn „End Value“ über „Start Value“ liegt, sonst -1.</translation>
     </message>
     <message>
@@ -6084,22 +6089,22 @@ Das Spiel liest eine Zeile, die mit „:“ beginnt, als neues Label und übersp
     </message>
     <message>
         <location filename="../../zaxtools/fieldhelp.py"/>
-        <source>Which of the model&apos;s „Fidget“ sequences plays (crouching: „FidgetCrouch“ ones): „First Sequence Only“, „Random Order“, „Never Same Twice Consecutively“ (reports an error with only one). Original bugs: „Shuffeled Order“ and „Special Shuffeled Order“ are not implemented (error, no fidget); „Sequential Order“ never advances and always plays the same one.</source>
+        <source>Which of the model&apos;s &quot;Fidget&quot; sequences plays (crouching: &quot;FidgetCrouch&quot; ones): &quot;First Sequence Only&quot;, &quot;Random Order&quot;, &quot;Never Same Twice Consecutively&quot; (reports an error with only one). Original bugs: &quot;Shuffeled Order&quot; and &quot;Special Shuffeled Order&quot; are not implemented (error, no fidget); &quot;Sequential Order&quot; never advances and always plays the same one.</source>
         <translation>Welche der „Fidget“-Sequenzen des Modells spielt (geduckt: die „FidgetCrouch“-Sequenzen): „First Sequence Only“, „Random Order“, „Never Same Twice Consecutively“ (meldet bei nur einer einen Fehler). Fehler des Originals: „Shuffeled Order“ und „Special Shuffeled Order“ sind nicht umgesetzt (Fehlermeldung, kein Zappeln); „Sequential Order“ schaltet nie weiter und spielt immer dieselbe.</translation>
     </message>
     <message>
         <location filename="../../zaxtools/fieldhelp.py"/>
-        <source>Damage in hit points per second (0–9999) to living objects whose centre stands on ground of this texture. Only with a „Damage Type“ other than none. Set in the texture&apos;s .txt file, not in levels.</source>
+        <source>Damage in hit points per second (0–9999) to living objects whose centre stands on ground of this texture. Only with a &quot;Damage Type&quot; other than none. Set in the texture&apos;s .txt file, not in levels.</source>
         <translation>Schaden in Trefferpunkten pro Sekunde (0–9999) für lebende Objekte, deren Mittelpunkt auf Boden mit dieser Textur steht. Nur mit einem „Damage Type“ ungleich keinem. Wird in der .txt-Datei der Textur gesetzt, nicht in Levels.</translation>
     </message>
     <message>
         <location filename="../../zaxtools/fieldhelp.py"/>
-        <source>Damage type of the ground damage; „!None“ (as in all shipped textures) switches the ground damage off.</source>
+        <source>Damage type of the ground damage; &quot;!None&quot; (as in all shipped textures) switches the ground damage off.</source>
         <translation>Schadensart des Bodenschadens; „!None“ (wie bei allen mitgelieferten Texturen) schaltet den Bodenschaden ab.</translation>
     </message>
     <message>
         <location filename="../../zaxtools/fieldhelp.py"/>
-        <source>Surface of this ground texture (default „Generic“), e.g. for surface-dependent footstep sounds; it counts where no object at that point gives its own surface.</source>
+        <source>Surface of this ground texture (default &quot;Generic&quot;), e.g. for surface-dependent footstep sounds; it counts where no object at that point gives its own surface.</source>
         <translation>Oberfläche dieser Bodentextur (Standard „Generic“), z. B. für oberflächenabhängige Schrittgeräusche; sie gilt, wo kein Objekt an dieser Stelle eine eigene Oberfläche liefert.</translation>
     </message>
     <message>
@@ -6109,12 +6114,12 @@ Das Spiel liest eine Zeile, die mit „:“ beginnt, als neues Label und übersp
     </message>
     <message>
         <location filename="../../zaxtools/fieldhelp.py"/>
-        <source>Texts drawn onto a full-screen image (a .foo file in „Resources/Frame Overlay Options“ named like the image, e.g. the demo&apos;s sell screens), each with font, position and wrapping.</source>
+        <source>Texts drawn onto a full-screen image (a .foo file in &quot;Resources/Frame Overlay Options&quot; named like the image, e.g. the demo&apos;s sell screens), each with font, position and wrapping.</source>
         <translation>Texte, die auf ein Vollbild gezeichnet werden (eine .foo-Datei in „Resources/Frame Overlay Options“ mit dem Namen des Bildes, z. B. die Verkaufsbildschirme der Demo), jeder mit Schrift, Position und Umbruch.</translation>
     </message>
     <message>
         <location filename="../../zaxtools/fieldhelp.py"/>
-        <source>Font of the text (default „Character Dialog“).</source>
+        <source>Font of the text (default &quot;Character Dialog&quot;).</source>
         <translation>Schrift des Textes (Standard „Character Dialog“).</translation>
     </message>
     <message>
@@ -6144,7 +6149,7 @@ Das Spiel liest eine Zeile, die mit „:“ beginnt, als neues Label und übersp
     </message>
     <message>
         <location filename="../../zaxtools/fieldhelp.py"/>
-        <source>Name of the game mode (e.g. „Death Match“, „Quest“). No code reading it was found, so its use is assumed (a display name).</source>
+        <source>Name of the game mode (e.g. &quot;Death Match&quot;, &quot;Quest&quot;). No code reading it was found, so its use is assumed (a display name).</source>
         <translation>Name des Spielmodus (z. B. „Death Match“, „Quest“). Es wurde kein Code gefunden, der ihn liest; die Verwendung ist angenommen (ein Anzeigename).</translation>
     </message>
     <message>
@@ -6154,17 +6159,17 @@ Das Spiel liest eine Zeile, die mit „:“ beginnt, als neues Label und übersp
     </message>
     <message>
         <location filename="../../zaxtools/fieldhelp.py"/>
-        <source>Model of the player character in this game mode (shipped: „Characters/Crater/Crater“ for quest, „Crater Multiplayer“ for the multiplayer modes). No code reading it was found, so its effect is assumed.</source>
+        <source>Model of the player character in this game mode (shipped: &quot;Characters/Crater/Crater&quot; for quest, &quot;Crater Multiplayer&quot; for the multiplayer modes). No code reading it was found, so its effect is assumed.</source>
         <translation>Modell der Spielerfigur in diesem Spielmodus (mitgeliefert: „Characters/Crater/Crater“ für Quest, „Crater Multiplayer“ für die Mehrspielermodi). Es wurde kein Code gefunden, der es liest; die Wirkung ist angenommen.</translation>
     </message>
     <message>
         <location filename="../../zaxtools/fieldhelp.py"/>
-        <source>Only used when „Is Team Game“ is 1: the number of teams of the match, joining players go to the smallest of them. „Unlimited“ (0) means up to 20 teams for the assignment.</source>
+        <source>Only used when &quot;Is Team Game&quot; is 1: the number of teams of the match, joining players go to the smallest of them. &quot;Unlimited&quot; (0) means up to 20 teams for the assignment.</source>
         <translation>Wird nur bei „Is Team Game“ = 1 verwendet: die Zahl der Teams des Matches, neue Spieler kommen ins kleinste davon. „Unlimited“ (0) bedeutet bis zu 20 Teams bei der Zuteilung.</translation>
     </message>
     <message>
         <location filename="../../zaxtools/fieldhelp.py"/>
-        <source>In a team game a joining player goes to the smallest team (limited by „Max Number of Teams“), the score boards draw players in the blue/red team fonts and the team count is set for the match; otherwise every player gets a team of their own.</source>
+        <source>In a team game a joining player goes to the smallest team (limited by &quot;Max Number of Teams&quot;), the score boards draw players in the blue/red team fonts and the team count is set for the match; otherwise every player gets a team of their own.</source>
         <translation>In einem Teamspiel kommt ein neuer Spieler ins kleinste Team (begrenzt durch „Max Number of Teams“), die Punktetafeln zeichnen Spieler in den blauen/roten Teamschriften, und die Teamzahl wird für das Match gesetzt; sonst bekommt jeder Spieler ein eigenes Team.</translation>
     </message>
     <message>
@@ -6219,12 +6224,12 @@ Das Spiel liest eine Zeile, die mit „:“ beginnt, als neues Label und übersp
     </message>
     <message>
         <location filename="../../zaxtools/fieldhelp.py"/>
-        <source>Text of the flag mark shown next to a red-team player carrying a flag (default „*“).</source>
+        <source>Text of the flag mark shown next to a red-team player carrying a flag (default &quot;*&quot;).</source>
         <translation>Text der Flaggenmarke neben einem Spieler des roten Teams, der eine Flagge trägt (Standard „*“).</translation>
     </message>
     <message>
         <location filename="../../zaxtools/fieldhelp.py"/>
-        <source>Text of the flag mark shown next to any other flag carrier (default „*“).</source>
+        <source>Text of the flag mark shown next to any other flag carrier (default &quot;*&quot;).</source>
         <translation>Text der Flaggenmarke neben jedem anderen Flaggenträger (Standard „*“).</translation>
     </message>
     <message>
@@ -6299,7 +6304,7 @@ Das Spiel liest eine Zeile, die mit „:“ beginnt, als neues Label und übersp
     </message>
     <message>
         <location filename="../../zaxtools/fieldhelp.py"/>
-        <source>Alignment of the rule lines (time and score limit) at the bottom of the mini score board: left (at „Line Spacing“ pixels from the left edge), centre, or right (the same distance from the right edge).</source>
+        <source>Alignment of the rule lines (time and score limit) at the bottom of the mini score board: left (at &quot;Line Spacing&quot; pixels from the left edge), centre, or right (the same distance from the right edge).</source>
         <translation>Ausrichtung der Regelzeilen (Zeit- und Punktelimit) unten auf der Mini-Punktetafel: links (im Abstand „Line Spacing“ Pixel vom linken Rand), mittig oder rechts (gleicher Abstand vom rechten Rand).</translation>
     </message>
     <message>
@@ -7594,8 +7599,8 @@ Das Spiel liest eine Zeile, die mit „:“ beginnt, als neues Label und übersp
     </message>
     <message>
         <location filename="../../zaxtools/fieldhelp.py"/>
-        <source>The ability&apos;s levels in order, each with description, &quot;Charge Time&quot; (seconds to charge fully), &quot;Duration&quot; (seconds of use), activate sound and activate/deactivate actions.</source>
-        <translation>Die Stufen der Fähigkeit der Reihe nach, jeweils mit Beschreibung, „Charge Time“ (Sekunden bis zur vollen Ladung), „Duration“ (Sekunden Einsatzdauer), Aktivierungssound sowie Aktivierungs- und Deaktivierungsaktion.</translation>
+        <source>The ability&apos;s levels in order, each with description, &quot;Charge Time&quot; (seconds to charge fully), &quot;Duration&quot; (seconds of use) and the &quot;Deactivate Action&quot; run when it ends; its activate sound and action are never used (nothing in the release activates a special ability that way).</source>
+        <translation>Die Stufen der Fähigkeit der Reihe nach, jeweils mit Beschreibung, „Charge Time“ (Sekunden bis zur vollen Ladung), „Duration“ (Sekunden Einsatzdauer) und der „Deactivate Action“, die an ihrem Ende läuft; Aktivierungssound und -aktion werden nie verwendet (nichts in der Verkaufsversion aktiviert eine Spezialfähigkeit auf diese Weise).</translation>
     </message>
     <message>
         <location filename="../../zaxtools/fieldhelp.py"/>
@@ -8329,8 +8334,8 @@ Das Spiel liest eine Zeile, die mit „:“ beginnt, als neues Label und übersp
     </message>
     <message>
         <location filename="../../zaxtools/fieldhelp.py"/>
-        <source>The way-point map (MinDistBetweenWayPoints, MaxDistToConnect). The game loads the network from the level&apos;s .way file or builds it with its own fixed values (20 and 39.8), whatever the level holds here.</source>
-        <translation>Die Wegpunktkarte („MinDistBetweenWayPoints“, „MaxDistToConnect“). Das Spiel lädt das Netz aus der .way-Datei des Levels oder baut es mit eigenen festen Werten (20 und 39,8), unabhängig davon, was das Level hier enthält.</translation>
+        <source>The way-point map (MinDistBetweenWayPoints, MaxDistToConnect). The game loads the network from the level&apos;s .way file or builds it with its own fixed values (20 and 39: the 39.8 it passes is truncated), whatever the level holds here.</source>
+        <translation>Die Wegpunktkarte („MinDistBetweenWayPoints“, „MaxDistToConnect“). Das Spiel lädt das Netz aus der .way-Datei des Levels oder baut es mit eigenen festen Werten (20 und 39: die übergebenen 39,8 werden abgeschnitten), unabhängig davon, was das Level hier enthält.</translation>
     </message>
     <message>
         <location filename="../../zaxtools/fieldhelp.py"/>
@@ -9124,8 +9129,8 @@ Das Spiel liest eine Zeile, die mit „:“ beginnt, als neues Label und übersp
     </message>
     <message>
         <location filename="../../zaxtools/fieldhelp.py"/>
-        <source>Speed in pixels per second, default 150. 0 (&quot;Immediately&quot;) makes the camera jump and the scene arrive at once.</source>
-        <translation>Geschwindigkeit in Pixeln pro Sekunde, Standard 150. 0 („Immediately“) lässt die Kamera springen, die Szene gilt sofort als angekommen.</translation>
+        <source>Default 150; 0 also makes the scene arrive at once.</source>
+        <translation>Standard 150; bei 0 gilt auch die Szene sofort als angekommen.</translation>
     </message>
     <message>
         <location filename="../../zaxtools/fieldhelp.py"/>
@@ -9376,11 +9381,6 @@ Das Spiel liest eine Zeile, die mit „:“ beginnt, als neues Label und übersp
         <location filename="../../zaxtools/fieldhelp.py"/>
         <source>Saved run-time state of the quest game: one data object per statistic (scores of this mission and of the missions before). Leave unchanged.</source>
         <translation>Gespeicherter Laufzeitzustand des Quest-Spiels: ein Datenobjekt pro Statistik (Werte dieser Mission und der vorigen Missionen). Unverändert lassen.</translation>
-    </message>
-    <message>
-        <location filename="../../zaxtools/fieldhelp.py"/>
-        <source>A hidden statistic still counts toward the total score when it has a point value.</source>
-        <translation>Eine ausgeblendete Statistik zählt weiterhin zur Gesamtpunktzahl, wenn sie einen Punktwert hat.</translation>
     </message>
     <message>
         <location filename="../../zaxtools/fieldhelp.py"/>
@@ -9779,8 +9779,8 @@ Das Spiel liest eine Zeile, die mit „:“ beginnt, als neues Label und übersp
     </message>
     <message>
         <location filename="../../zaxtools/fieldhelp.py"/>
-        <source>Squared distance in pixels² (default 40000, i.e. 200 pixels; Rules.txt sets 102400, i.e. 320 pixels).</source>
-        <translation>Quadrierte Entfernung in Pixel² (Standard 40000, also 200 Pixel; Rules.txt setzt 102400, also 320 Pixel).</translation>
+        <source>Default 40000, i.e. 200 pixels; Rules.txt sets 102400, i.e. 320 pixels.</source>
+        <translation>Standard 40000, also 200 Pixel; Rules.txt setzt 102400, also 320 Pixel.</translation>
     </message>
     <message>
         <location filename="../../zaxtools/fieldhelp.py"/>
@@ -9996,11 +9996,6 @@ Das Spiel liest eine Zeile, die mit „:“ beginnt, als neues Label und übersp
         <location filename="../../zaxtools/fieldhelp.py"/>
         <source>Pixels (default 80); 0 makes the column fill the rest of the header width.</source>
         <translation>Pixel (Standard 80); 0 lässt die Spalte den Rest der Kopfzeilenbreite füllen.</translation>
-    </message>
-    <message>
-        <location filename="../../zaxtools/fieldhelp.py"/>
-        <source>Has no effect in the game.</source>
-        <translation>Im Spiel ohne Wirkung.</translation>
     </message>
     <message>
         <location filename="../../zaxtools/fieldhelp.py"/>
@@ -11330,8 +11325,8 @@ Durch welche Textur ersetzen?</numerusform>
     </message>
     <message>
         <location filename="../../zaxtools/levelcheck.py"/>
-        <source>Random path with only one point</source>
-        <translation>Zufallspfad mit nur einem Punkt</translation>
+        <source>Random path with at most one point to choose</source>
+        <translation>Zufallspfad mit höchstens einem wählbaren Punkt</translation>
     </message>
     <message>
         <location filename="../../zaxtools/levelcheck.py"/>
@@ -11713,8 +11708,8 @@ Durch welche Textur ersetzen?</numerusform>
     </message>
     <message>
         <location filename="../../zaxtools/levelcheck.py"/>
-        <source>“Random” on the path “{path}” with only one point to choose ({points} points): the loop that looks for another point never ends (the game hangs).</source>
-        <translation>„Random“ auf dem Pfad „{path}“ mit nur einem wählbaren Punkt ({points} Punkte): die Schleife, die einen anderen Punkt sucht, endet nie (das Spiel hängt).</translation>
+        <source>“Random” on the path “{path}” with at most one point to choose ({points} points): the loop that looks for another point never ends (the game hangs).</source>
+        <translation>„Random“ auf dem Pfad „{path}“ mit höchstens einem wählbaren Punkt ({points} Punkte): die Schleife, die einen anderen Punkt sucht, endet nie (das Spiel hängt).</translation>
     </message>
     <message>
         <location filename="../../zaxtools/levelcheck.py"/>
@@ -11963,6 +11958,21 @@ Durch welche Textur ersetzen?</numerusform>
         <location filename="../../zaxtools/links.py"/>
         <source>Target</source>
         <translation>Ziel</translation>
+    </message>
+    <message>
+        <location filename="../../zaxtools/links.py"/>
+        <source>a comma separates two names</source>
+        <translation>trennt ein Komma zwei Namen</translation>
+    </message>
+    <message>
+        <location filename="../../zaxtools/links.py"/>
+        <source>a leading “$” makes the name a placeholder</source>
+        <translation>macht ein führendes „$“ den Namen zum Platzhalter</translation>
+    </message>
+    <message>
+        <location filename="../../zaxtools/links.py"/>
+        <source>“#a-b#” makes the name a range</source>
+        <translation>macht „#a-b#“ den Namen zu einem Bereich</translation>
     </message>
 </context>
 <context>
@@ -12750,6 +12760,21 @@ zu wechseln. Die genannten Namen sind Objekte jenes Levels.</translation>
         <location filename="../../zaxtools/safepath.py"/>
         <source>the name contains an empty folder name (“//”)</source>
         <translation>der Name enthält einen leeren Ordnernamen („//“)</translation>
+    </message>
+    <message>
+        <location filename="../../zaxtools/safepath.py"/>
+        <source>the name contains a control character</source>
+        <translation>der Name enthält ein Steuerzeichen</translation>
+    </message>
+    <message>
+        <location filename="../../zaxtools/safepath.py"/>
+        <source>the name ends with a dot or a space</source>
+        <translation>der Name endet mit einem Punkt oder Leerzeichen</translation>
+    </message>
+    <message>
+        <location filename="../../zaxtools/safepath.py"/>
+        <source>the name is reserved on Windows (CON, NUL, COM1, …)</source>
+        <translation>der Name ist unter Windows reserviert (CON, NUL, COM1, …)</translation>
     </message>
     <message>
         <location filename="../../zaxtools/safepath.py"/>
