@@ -56,6 +56,7 @@ class RenameLabelCommand(QUndoCommand):
         super().__init__(text)
         self.panel, self.script_name, self.old, self.new = panel, script_name, old, new
         self.fields = MultiEditCommand(text, edits, panel.win._part_changed) if edits else None
+        self.level = panel.win.level    # the level whose Line fields it changes
         self.state = 'old'          # the label the level's Line fields name now: 'old' or 'new'
         self.dead = False           # the script's change was discarded: the step does nothing any more
 
@@ -87,8 +88,9 @@ class RenameLabelCommand(QUndoCommand):
 
     def discard(self, saved: str) -> None:
         """The script's unsaved change was discarded: the level's Line fields go back to the label the script file
-        has (``saved``), and the step does nothing from now on."""
-        if self.fields is not None and self.state != saved:
+        has (``saved``), and the step does nothing from now on. Only while its level is the open one: the fields of a
+        level left in the meantime are not touched, its part is not drawn into another level's scene (RV-9 review 1)."""
+        if self.fields is not None and self.state != saved and self.level is self.panel.win.level:
             self.fields.redo() if saved == 'new' else self.fields.undo()
         self.state, self.dead = saved, True
 
@@ -251,6 +253,14 @@ class DialoguePanel(QWidget):
             return True
         return False
 
+    def settle_renames(self) -> bool:
+        """Before the open level is left (another level, the same one read again): label renames of the unsaved script
+        belong to this level's Line fields, so the script is asked about now, while discarding can still set them back
+        (RV-9 review 1). False = cancelled."""
+        if not (self.pending and self.dirty):
+            return True
+        return self.maybe_save()
+
     def note_rename(self, cmd: RenameLabelCommand) -> None:
         """A label rename changed the open, unsaved script: remembered with the label the script file still has."""
         self.pending.setdefault(cmd, cmd.state)
@@ -320,7 +330,7 @@ class DialoguePanel(QWidget):
             return out
         for _p, _n, s, ln in dialog_fields(self.win.level):
             if same_script(s.value, self.script_name):
-                k = ln.value.strip().lower()
+                k = rds.fold(ln.value.strip())
                 out[k] = out.get(k, 0) + 1
         return out
 
@@ -337,7 +347,7 @@ class DialoguePanel(QWidget):
                 w = QListWidgetItem(it.name)
                 w.setData(Qt.UserRole, it.name)
                 w.setToolTip(it.text())
-                n = used.get(it.name.strip().lower(), 0)
+                n = used.get(rds.fold(it.name.strip()), 0)
                 if n:
                     w.setForeground(QBrush(USED_COLOR))
                     w.setToolTip(translate('dialogue', 'Used by %n dialogue action(s) of this level', None, n)
@@ -507,7 +517,7 @@ class DialoguePanel(QWidget):
         edits = []
         if level is not None:
             edits = [(p, ln, new) for p, _n, s, ln in dialog_fields(level)
-                     if same_script(s.value, self.script_name) and ln.value.strip().lower() == old.strip().lower()]
+                     if same_script(s.value, self.script_name) and rds.fold(ln.value.strip()) == rds.fold(old.strip())]
         others, unreadable = self._other_levels(old)
         text = [translate('dialogue', '%n Line field(s) of this level will be changed too:', None, len(edits))]
         text += ['  ' + describe(p) for p, _e, _v in edits[:10]]
@@ -559,7 +569,7 @@ class DialoguePanel(QWidget):
         if out_levels is not None and out_levels.is_dir():
             for p in out_levels.rglob('*.zax'):
                 files[p.relative_to(out).as_posix().lower()] = ('file', p)
-        needle = label.strip().lower().encode('latin-1', 'replace')
+        needle = rds.fold(label.strip()).encode('latin-1', 'replace')
         found, unreadable = [], []
         from zaxtools.level import Level
         for key, (kind, ref) in sorted(files.items()):
@@ -575,7 +585,7 @@ class DialoguePanel(QWidget):
                 unreadable.append(short)
                 continue
             for _p, _n, s, ln in fields:
-                if same_script(s.value, self.script_name) and ln.value.strip().lower() == label.strip().lower():
+                if same_script(s.value, self.script_name) and rds.fold(ln.value.strip()) == rds.fold(label.strip()):
                     found.append(short)
                     break
         return found, unreadable
@@ -629,8 +639,12 @@ class DialoguePanel(QWidget):
         self.win._show_selection()
 
     def level_changed(self) -> None:
-        """A new level was opened or the output folder changed: forget the open script unless unsaved."""
+        """A new level was opened or the output folder changed: forget the open script unless unsaved. Renames whose
+        level is no longer open are dropped from the pending list (their undo steps went with that level's stack)."""
         self._res = None
+        for cmd in [c for c in self.pending if c.level is not self.win.level]:
+            cmd.dead = True
+            del self.pending[cmd]
         if not self.dirty:
             self.script_name, self.script, self.current = None, None, None
             self.scripts.clear()

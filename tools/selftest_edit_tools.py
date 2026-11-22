@@ -920,8 +920,57 @@ def test_window(data: str, tmp: Path, compare: list[str], reads: list[str], keep
     w.escape()
     w.undo.clear()          # the undone steps go now, while the scene lives (not at the window's teardown)
     checks('Spray can: the Collision check box (EDZ-2)', items)
+    test_rename_level_switch(W)
     if shots:
         print(f'      shots in {shots}')
+
+
+def test_rename_level_switch(W):
+    """A label rename pending in the dialogue panel and a level change (RV-9 review 1, after the reviewer's repro
+    runs/review3/rv9/scripts/ghost.py): leaving the level through File asks about the script while its Line fields can
+    still be set back; a level loaded without that question drops the rename, and Discard later neither edits the old
+    level nor draws its part into the new scene."""
+    from PySide6.QtWidgets import QMessageBox
+    from zaxeditor import msgbox
+    from zaxeditor.dialogue import RenameLabelCommand, dialog_fields
+    from zaxtools import rds
+    w, items = W.w, []
+    lv1 = 'Levels/ACT 1/M1M2/01 Main.zax'
+    lv2 = next(f for f in W.ds.list('Levels/', '.zax') if f != lv1 and 'Cave' in f)
+    ask = msgbox.ask_save
+    asked = []
+    msgbox.ask_save = lambda *a, **k: asked.append(a) or QMessageBox.Discard
+    try:
+        for through_file in (True, False):
+            W.load(lv1)
+            fields = [(p, ln, sc.value) for p, _n, sc, ln in dialog_fields(w.level) if (ln.value or '').strip()]
+            p, ln, script = fields[0]
+            old = ln.value
+            panel = w.dialogue_panel
+            panel.script_name, panel.script = script, rds.loads(f':{old}\r\nZax: hi\r\n\r\n'.encode('latin-1'))
+            w.undo.push(RenameLabelCommand(panel, script, old, 'RenamedX', [(p, ln, 'RenamedX')], 'rename'))
+            panel.dirty = True
+            w.undo.setClean()                     # as after saving the level
+            asked.clear()
+            if through_file:
+                left = w.maybe_discard()          # File → Open level asks this before loading
+                items.append((left and asked and ln.value == old and not panel.pending,
+                              f'leaving asks about the script and sets the Line back ({ln.value!r})'))
+                W.load(lv2)
+            else:
+                W.load(lv2)
+                items.append((not panel.pending, 'a level loaded directly drops the pending rename'))
+                panel.dirty = True
+                ok = panel.maybe_save()           # Discard
+                ghost = id(p.node) in w.scene.items_by_node
+                items.append((ok and not ghost and ln.value == 'RenamedX',
+                              f'Discard after the switch: old part in the new scene {ghost}, old Line {ln.value!r}'))
+            panel.dirty = False
+            panel.pending = {}
+            w.undo.clear()
+    finally:
+        msgbox.ask_save = ask
+    checks('Dialogue: a pending label rename and a level change (RV-9 review)', items)
 
 
 def main():

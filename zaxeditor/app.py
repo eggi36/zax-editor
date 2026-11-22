@@ -891,6 +891,7 @@ class MainWindow(ToolsMixin, QMainWindow):
         not saved stay marked as such."""
         if self.level is None or self.source is None:
             return
+        self.dialogue_panel.settle_renames()    # the level is parsed anew: pending renames would point to old nodes
         dirty, start = not self.undo.isClean(), self.start_level
         if self.load(self.level.to_bytes(), self.source):
             self.start_level = start
@@ -899,6 +900,10 @@ class MainWindow(ToolsMixin, QMainWindow):
                 self._update_title()
             self.statusBar().showMessage(translate('app', 'The open level was shown again with the new game data '
                                                           '(its undo history starts anew).'), 8000)
+        else:
+            # load() reported why; its view, models and undo history stay those of the former data (RV-9 review 3)
+            msgbox.warning(self, APP, translate('app', 'The open level stays drawn with the former game data. Save it '
+                                                       'and open it again to see it with the new data.'))
 
     def cache_dir(self) -> Path:
         return Path(QStandardPaths.writableLocation(QStandardPaths.GenericCacheLocation)) / APP
@@ -1203,7 +1208,10 @@ class MainWindow(ToolsMixin, QMainWindow):
 
     # --- Open ------------------------------------------------------------------
     def maybe_discard(self) -> bool:
-        """Before closing or opening another level: save the changes, discard them or cancel."""
+        """Before closing or opening another level: save the changes, discard them or cancel. Label renames of an
+        unsaved dialogue script are asked about first: discarding them changes this level's Line fields back."""
+        if self.level is not None and not self.dialogue_panel.settle_renames():
+            return False
         if self.undo.isClean() or self.level is None:
             return True
         name = Path(self.source[1]).name if self.source else APP

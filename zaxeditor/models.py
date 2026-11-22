@@ -7,7 +7,9 @@ from __future__ import annotations
 
 import hashlib
 import html
+import re
 import shutil
+import time
 from pathlib import Path
 
 from PySide6.QtCore import QMimeData, QPointF, QSize, Qt, QTimer, Signal
@@ -22,6 +24,19 @@ from zaxtools.usage import Usage
 from .i18n import translate
 from .icons import hidpi_pixmap, ratio_suffix, scaled_hidpi, screen_ratio, style_splitter
 from .scene import SpriteCache
+
+STALE_DAYS = 60
+
+
+def _outdated(folder: Path) -> bool:
+    """A thumbnail folder of another THUMB_VERSION or the old name, or one not used for STALE_DAYS."""
+    m = re.match(r'thumbs-[0-9a-f]*-v(\d+)', folder.name)
+    if m is None or int(m.group(1)) != THUMB_VERSION:
+        return True
+    try:
+        return time.time() - folder.stat().st_mtime > STALE_DAYS * 86400
+    except OSError:
+        return False
 
 MIME = 'application/x-zax-model'
 THUMB = 88
@@ -153,9 +168,15 @@ class ModelBrowser(QWidget):
         self.catalog, self.sprites = catalog, sprites
         self.thumb_dir = cache_dir / f'thumbs-{catalog.signature[:16]}-v{THUMB_VERSION}{ratio_suffix()}'
         self.thumb_dir.mkdir(parents=True, exist_ok=True)
-        # remove outdated thumbnails (and the folders of the former German name "vorschau-", until 2026-11-21)
+        try:
+            self.thumb_dir.touch()                              # in use: its age counts from now (_outdated)
+        except OSError:
+            pass
+        # remove outdated thumbnails: another THUMB_VERSION or unused for STALE_DAYS (another data set's stay, so two
+        # data sets used in turn no longer rebuild each other's: RV-9 review 5, as the viewer's), and the folders of
+        # the former German name "vorschau-" (until 2026-11-21)
         for old in [*cache_dir.glob('thumbs-*'), *cache_dir.glob('vorschau-*')]:
-            if old != self.thumb_dir and old.is_dir():
+            if old != self.thumb_dir and old.is_dir() and _outdated(old):
                 shutil.rmtree(old, ignore_errors=True)
         self._build_folders()
         self.grid.clear()

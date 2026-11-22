@@ -736,6 +736,11 @@ Bitte den Ordner „Data“ oder die Data.dat des Spiels wählen.</translation>
     </message>
     <message>
         <location filename="../../zaxeditor/app.py"/>
+        <source>The open level stays drawn with the former game data. Save it and open it again to see it with the new data.</source>
+        <translation>Das geöffnete Level bleibt mit den bisherigen Spieldaten gezeichnet. Bitte speichern und neu öffnen, um es mit den neuen Daten zu sehen.</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/app.py"/>
         <source>Model catalogue ready.</source>
         <translation>Modellkatalog fertig.</translation>
     </message>

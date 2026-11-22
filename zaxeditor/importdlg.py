@@ -357,19 +357,21 @@ class ImportDialog(QDialog):
     def _name_problems(self) -> list[str]:
         """What zaxtools' check lets through but the game or the level file cannot use (review 5, P67-3): the name,
         folder and sequence go into ``Model=`` and file names, so Latin-1 only, none of * ? " < > | (not allowed in a
-        Windows file name) and no folder or name ending in a dot or a space (Windows drops them)."""
+        Windows file name). ``imageimport.check`` already refuses those characters in the name and control characters,
+        a trailing dot or space and Windows device names in the name and the folder (safepath.new_name_problem); only
+        what it does not check is reported here, so one mistake gives one message (RV-9 review 9)."""
         spec = self.spec()
         out = []
-        for text in (spec.name, spec.folder, spec.sequence):
+        for text, chars, own in ((spec.name, False, False), (spec.folder, True, False), (spec.sequence, True, True)):
             try:
                 text.encode('latin-1')
             except UnicodeEncodeError:
                 out.append(translate('importdlg', 'Only characters from Latin-1 are allowed: {text}').format(text=text))
                 continue
-            if any(c in text for c in '*?"<>|') or any(ord(c) < 32 for c in text):
+            if chars and (any(c in text for c in '*?"<>|') or (own and any(ord(c) < 32 for c in text))):
                 out.append(translate('importdlg', 'Not allowed in a file name (* ? " < > | or a control character): '
                                                   '{text}').format(text=text))
-        if any(seg != seg.rstrip(' .') for seg in [spec.name, *spec.folder.split('/')] if seg):
+        if spec.sequence and spec.sequence != spec.sequence.rstrip(' .'):
             out.append(translate('importdlg', 'A name or folder ends in a dot or a space (Windows drops them).'))
         return out
 
