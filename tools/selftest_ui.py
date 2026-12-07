@@ -33,6 +33,8 @@ def main():
     _check_translations(report)
     # the editor's guards when writing (review fix 2026-11-14)
     _check_write_guards(report)
+    # the viewer's image exports: the format the extension names (review 6, 5)
+    _check_viewer_export(report)
     print(f'\nDone, {failures} failures.')
     raise SystemExit(1 if failures else 0)
 
@@ -353,6 +355,95 @@ def _check_write_guards(report):
     report('Write guards: game files read-only, derived paths in the output folder, label rename one undo step, '
            'dialogue lines, way point worker', sum(checks), len(checks),
            [i for i, c in enumerate(checks) if not c] or '')
+
+
+def _check_viewer_export(report):
+    """Review 6, 5 and the RV-16 review D/E: an image export is written in the format its extension names; PNG, BMP,
+    TIFF and TGA keep the picture pixel for pixel (BMP without transparency), another format (GIF, ICO, JPEG ...) is asked about first
+    and "No" writes nothing and says so; an extension PIL cannot write gets ".png" appended (an existing file of that
+    name is asked about, "No" says "not written"); a format that cannot hold the picture (RGBA as JPEG) is refused with
+    a message - never PNG bytes under another extension."""
+    import tempfile
+    import numpy as np
+    from PIL import Image
+    from PySide6.QtWidgets import QApplication, QMessageBox
+    from zaxeditor import msgbox
+    from zaxeditor.viewer import ViewerWindow, image_format
+    QApplication.instance() or QApplication([])
+    said, asked, answers, status = [], [], [], []
+    saved = msgbox.warning, msgbox.question
+    msgbox.warning = lambda *a, **k: said.append(a[2]) or QMessageBox.Ok
+    msgbox.question = lambda *a, **k: asked.append(a[2]) or answers.pop(0)
+
+    class Bar:
+        def showMessage(self, text, *_):
+            status.append(text)
+
+    class Fake:
+        _write = ViewerWindow._write
+        _not_written = ViewerWindow._not_written
+
+        def __init__(self):
+            self.written = []
+
+        def _saved(self, path):
+            self.written.append(path)
+
+        def statusBar(self):
+            return Bar()
+
+    pixels = np.zeros((3, 4, 4), np.uint8)
+    pixels[..., 0], pixels[..., 1], pixels[..., 2], pixels[..., 3] = 10, 200, 30, np.arange(12).reshape(3, 4) * 20
+    img = Image.fromarray(pixels, 'RGBA')
+    checks = []
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp)
+            v = Fake()
+            checks += [image_format(t / 'a.png') == (t / 'a.png', 'PNG'),
+                       image_format(t / 'a.BMP') == (t / 'a.BMP', 'BMP'),
+                       image_format(t / 'a') == (t / 'a.png', 'PNG'),
+                       image_format(t / 'a.xyz') == (t / 'a.xyz.png', 'PNG')]
+            for name in ('p.png', 't.tif', 'g.tga'):        # lossless: no question, the same pixels
+                v._write(t / name, img)
+            v._write(t / 'b.bmp', img.convert('RGB'))        # BMP without transparency: no question
+            checks += [(t / 'p.png').read_bytes()[:8] == b'\x89PNG\r\n\x1a\n', (t / 'b.bmp').read_bytes()[:2] == b'BM',
+                       (t / 't.tif').read_bytes()[:2] in (b'II', b'MM'), not said and not asked]
+            checks += [all(np.array_equal(np.asarray(Image.open(t / n).convert('RGBA')), pixels)
+                           for n in ('p.png', 't.tif', 'g.tga')),
+                       np.array_equal(np.asarray(Image.open(t / 'b.bmp')), pixels[..., :3])]
+            answers[:] = [QMessageBox.No]
+            v._write(t / 'alpha.bmp', img)              # BMP would drop the transparency: asked
+            checks += [not (t / 'alpha.bmp').exists() and len(asked) == 1]
+            asked.clear()
+            answers[:] = [QMessageBox.Yes]
+            v._write(t / 'j.jpg', img)                  # asked, then RGBA cannot be JPEG: a message, nothing written
+            checks += [not (t / 'j.jpg').exists() and len(asked) == 1 and len(said) == 1 and '.png' in said[0]]
+            for name in ('i.ico', 'c.gif'):             # may resize / reduce the colours: asked, No writes nothing
+                answers[:] = [QMessageBox.No]
+                n = len(status)
+                v._write(t / name, img)
+                checks += [not (t / name).exists() and len(status) == n + 1 and name in status[-1]]
+            answers[:] = [QMessageBox.Yes]
+            v._write(t / 'c.gif', img)
+            checks += [(t / 'c.gif').read_bytes()[:3] == b'GIF']
+            asked.clear()
+            v._write(t / 'noext', img)
+            checks += [(t / 'noext.png').read_bytes()[:4] == b'\x89PNG' and not (t / 'noext').exists() and not asked]
+            (t / 'keep.png').write_bytes(b'keep')
+            answers[:] = [QMessageBox.No]
+            n = len(status)
+            v._write(t / 'keep', img)                   # the dialog asked about "keep", not "keep.png"
+            checks += [(t / 'keep.png').read_bytes() == b'keep' and len(asked) == 1 and len(status) == n + 1
+                       and 'keep.png' in status[-1]]
+            answers[:] = [QMessageBox.Yes]
+            v._write(t / 'keep', img)
+            checks += [(t / 'keep.png').read_bytes()[:4] == b'\x89PNG', v._write(t / 'raw.frm', b'raw') is None,
+                       (t / 'raw.frm').read_bytes() == b'raw']     # bytes (.seq/.frm) are written as they are
+    finally:
+        msgbox.warning, msgbox.question = saved
+    report('Viewer exports: the format the extension names, lossless or asked, else .png (review 6, RV-16 review)',
+           sum(checks), len(checks), [i for i, c in enumerate(checks) if not c] or '')
 
 
 if __name__ == '__main__':

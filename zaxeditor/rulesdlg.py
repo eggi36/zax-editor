@@ -152,6 +152,9 @@ class RulesDialog(QDialog):
         except UnicodeEncodeError:
             msgbox.warning(self, self.windowTitle(), translate('rulesdlg', 'Only characters from Latin-1 are allowed.'))
             return
+        if '\r' in new or '\n' in new:    # further lines in the file (tf.Node.set's rule, review 6, 7)
+            msgbox.warning(self, self.windowTitle(), translate('rulesdlg', 'A value cannot contain a line break.'))
+            return
         self.undo.push(EditCommand(part, entry, new, self._changed))
 
     def _reload(self) -> None:
