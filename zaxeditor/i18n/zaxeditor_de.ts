@@ -731,6 +731,21 @@ Bitte den Ordner „Data“ oder die Data.dat des Spiels wählen.</translation>
     </message>
     <message>
         <location filename="../../zaxeditor/app.py"/>
+        <source>Cancelled: the game data and the language pack stay as they were.</source>
+        <translation>Abgebrochen: Spieldaten und Sprachpaket bleiben wie bisher.</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/app.py"/>
+        <source>The open level stays drawn with the former game data: the dialogue script’s label renames are still unsaved. Save the level and open it again to see it with the new data.</source>
+        <translation>Das geöffnete Level bleibt mit den bisherigen Spieldaten gezeichnet: Die Label-Umbenennungen des Dialogskripts sind noch nicht gespeichert. Bitte das Level speichern und neu öffnen, um es mit den neuen Daten zu sehen.</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/app.py"/>
+        <source>The open level stays drawn with the former game data: it has characters outside Latin-1 ({error}) and cannot be read again or saved. Correct that field, save the level and open it again to see it with the new data.</source>
+        <translation>Das geöffnete Level bleibt mit den bisherigen Spieldaten gezeichnet: Es enthält Zeichen außerhalb von Latin-1 ({error}) und kann weder neu gelesen noch gespeichert werden. Bitte das Feld korrigieren, das Level speichern und neu öffnen, um es mit den neuen Daten zu sehen.</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/app.py"/>
         <source>The open level was shown again with the new game data (its undo history starts anew).</source>
         <translation>Das offene Level wurde mit den neuen Spieldaten neu angezeigt (sein Rückgängig-Verlauf beginnt neu).</translation>
     </message>
@@ -1146,8 +1161,33 @@ Die Datei wird trotzdem gespeichert.</numerusform>
     </message>
     <message>
         <location filename="../../zaxeditor/app.py"/>
+        <source>The way point map could not be written ({error})</source>
+        <translation>Die Wegpunktkarte konnte nicht geschrieben werden ({error})</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/app.py"/>
         <source>No .way written: without Zax.exe the way points are only approximate.</source>
         <translation>Keine .way geschrieben: ohne Zax.exe sind die Wegpunkte nur angenähert.</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/app.py"/>
+        <source>An older “{file}” could not be deleted ({error}): it stays next to the level and does not fit it (the game uses it instead of building the way points anew).</source>
+        <translation>Eine ältere „{file}“ konnte nicht gelöscht werden ({error}): Sie bleibt neben dem Level liegen und passt nicht zu ihm (das Spiel verwendet sie, statt die Wegpunkte neu zu bauen).</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/app.py"/>
+        <source>{why}; an older “{file}” could not be deleted either ({error}): it stays next to the level and does not fit it (the game uses it instead of building the way points anew).</source>
+        <translation>{why}; eine ältere „{file}“ konnte auch nicht gelöscht werden ({error}): Sie bleibt neben dem Level liegen und passt nicht zu ihm (das Spiel verwendet sie, statt die Wegpunkte neu zu bauen).</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/app.py"/>
+        <source>{why}; the older “{file}” there was deleted (the game builds the way points anew when loading).</source>
+        <translation>{why}; die ältere „{file}“ dort wurde gelöscht (das Spiel baut die Wegpunkte beim Laden neu).</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/app.py"/>
+        <source>{why}; no .way lies next to the level (the game builds the way points when loading).</source>
+        <translation>{why}; neben dem Level liegt keine .way (das Spiel baut die Wegpunkte beim Laden).</translation>
     </message>
     <message>
         <location filename="../../zaxeditor/app.py"/>
@@ -1224,6 +1264,11 @@ Die Datei wird trotzdem gespeichert.</numerusform>
     </message>
     <message>
         <location filename="../../zaxeditor/app.py"/>
+        <source>A value cannot contain a line break.</source>
+        <translation>Ein Wert darf keinen Zeilenumbruch enthalten.</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/app.py"/>
         <source>Select exactly one object with a position</source>
         <translation>Genau ein Objekt mit Position auswählen</translation>
     </message>
@@ -1276,6 +1321,11 @@ Die Datei wird trotzdem gespeichert.</numerusform>
         <location filename="../../zaxeditor/app.py"/>
         <source>Replace model of {name}</source>
         <translation>Modell von {name} ersetzen</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/app.py"/>
+        <source>The model was not replaced: {error}</source>
+        <translation>Das Modell wurde nicht ersetzt: {error}</translation>
     </message>
     <message numerus="yes">
         <location filename="../../zaxeditor/app.py"/>
@@ -1400,6 +1450,11 @@ Die Datei wird trotzdem gespeichert.</numerusform>
         <location filename="../../zaxeditor/app.py"/>
         <source>“{name}” already exists in this level.</source>
         <translation>„{name}“ gibt es in diesem Level schon.</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/app.py"/>
+        <source>Start point not created: {error}</source>
+        <translation>Startpunkt nicht angelegt: {error}</translation>
     </message>
     <message>
         <location filename="../../zaxeditor/app.py"/>
@@ -1886,6 +1941,11 @@ Trotzdem löschen?</translation>
         <location filename="../../zaxeditor/apptools.py"/>
         <source>Select the objects to replace first (objects with a model)</source>
         <translation>Zuerst die zu ersetzenden Objekte auswählen (Objekte mit Modell)</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/apptools.py"/>
+        <source>Nothing replaced: {error}</source>
+        <translation>Nichts ersetzt: {error}</translation>
     </message>
     <message numerus="yes">
         <location filename="../../zaxeditor/apptools.py"/>
@@ -11928,6 +11988,11 @@ Durch welche Textur ersetzen?</numerusform>
     </message>
     <message>
         <location filename="../../zaxeditor/levelsettings.py"/>
+        <source>A value cannot contain a line break.</source>
+        <translation>Ein Wert darf keinen Zeilenumbruch enthalten.</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/levelsettings.py"/>
         <source>No music (Music Mix empty)</source>
         <translation>Keine Musik (Music Mix leer)</translation>
     </message>
@@ -12712,6 +12777,11 @@ zu wechseln. Die genannten Namen sind Objekte jenes Levels.</translation>
         <location filename="../../zaxeditor/rulesdlg.py"/>
         <source>Only characters from Latin-1 are allowed.</source>
         <translation>Nur Zeichen aus Latin-1 sind erlaubt.</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/rulesdlg.py"/>
+        <source>A value cannot contain a line break.</source>
+        <translation>Ein Wert darf keinen Zeilenumbruch enthalten.</translation>
     </message>
     <message>
         <location filename="../../zaxeditor/rulesdlg.py"/>
@@ -13935,6 +14005,20 @@ never – verfällt (wie CExpireMapAction)</translation>
         <location filename="../../zaxeditor/viewer.py"/>
         <source>Written: {path}</source>
         <translation>Geschrieben: {path}</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/viewer.py"/>
+        <source>“{name}” already exists. Replace it?</source>
+        <translation>„{name}“ gibt es schon. Ersetzen?</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/viewer.py"/>
+        <source>Not written: {path}
+
+The picture cannot be written as {format} ({error}). Choose the extension .png.</source>
+        <translation>Nicht geschrieben: {path}
+
+Das Bild kann nicht als {format} geschrieben werden ({error}). Bitte die Endung .png wählen.</translation>
     </message>
     <message>
         <location filename="../../zaxeditor/viewer.py"/>

@@ -406,6 +406,7 @@ class Win:
 
     def __init__(self, data: str, tmp: Path):
         from PySide6.QtWidgets import QApplication
+        self.data = data
         # the editor's settings in a temporary INI file (zaxeditor.settings); QSettings.setDefaultFormat would not
         # reach QSettings(org, app) and the user's own settings would be written (review 5, P63-1)
         os.environ[zaxeditor.SETTINGS_ENV] = str(tmp / 'settings' / 'Zax-Editor.ini')
@@ -921,6 +922,7 @@ def test_window(data: str, tmp: Path, compare: list[str], reads: list[str], keep
     w.undo.clear()          # the undone steps go now, while the scene lives (not at the window's teardown)
     checks('Spray can: the Collision check box (EDZ-2)', items)
     test_rename_level_switch(W)
+    test_review6(W, tmp)
     if shots:
         print(f'      shots in {shots}')
 
@@ -971,6 +973,176 @@ def test_rename_level_switch(W):
     finally:
         msgbox.ask_save = ask
     checks('Dialogue: a pending label rename and a level change (RV-9 review)', items)
+
+
+def _pending_rename(W, lv: str):
+    """A label rename of the unsaved dialogue script pending in the level ``lv`` (as test_rename_level_switch)."""
+    from zaxeditor.dialogue import RenameLabelCommand, dialog_fields
+    from zaxtools import rds
+    w = W.w
+    W.load(lv)
+    p, ln, script = next((p, ln, sc.value) for p, _n, sc, ln in dialog_fields(w.level) if (ln.value or '').strip())
+    old = ln.value
+    panel = w.dialogue_panel
+    panel.script_name, panel.script = script, rds.loads(f':{old}\r\nZax: hi\r\n\r\n'.encode('latin-1'))
+    w.undo.push(RenameLabelCommand(panel, script, old, 'RenamedX', [(p, ln, 'RenamedX')], 'rename'))
+    panel.dirty = True
+    return panel, ln, old
+
+
+def test_review6(W, tmp: Path):
+    """Review 6 (batch RV-16), the main window on shipped levels: (1) Cancel on the pending label renames before a data
+    or language pack change leaves the data, the pack, the level and the script as they were; (2) a field outside
+    Latin-1 when the level is read again with new data: a message, level, view and undo stay; (3) a .way that cannot
+    be written: an older one is deleted, or the note says that it stays; (7) tf.Node.set's ValueError (a line end in a
+    value) refused with a message before an undo command is pushed."""
+    from PySide6.QtWidgets import QMessageBox
+    from zaxeditor import app as appmod
+    from zaxeditor import msgbox
+    from zaxeditor.parts import NodeFieldsCommand
+    w = W.w
+    lv1 = 'Levels/ACT 1/M1M2/01 Main.zax'
+    ask, answer = msgbox.ask_save, []
+    msgbox.ask_save = lambda *a, **k: answer[0]
+    items = []
+    try:
+        # (1) Cancel: nothing changes, through File → Choose game data and through the language pack
+        for route in ('data', 'pack'):
+            panel, ln, old = _pending_rename(W, lv1)
+            ds, level, scene, n_undo = w.ds, w.level, w.scene, w.undo.count()
+            pack = w.settings.value('language_pack')
+            answer[:] = [QMessageBox.Cancel]
+            if route == 'data':
+                saved_ask = w._ask_data_path
+                w._ask_data_path = lambda: str(W.data)
+                try:
+                    w.choose_data()
+                finally:
+                    w._ask_data_path = saved_ask
+            else:
+                w._apply_language_pack(str(tmp / 'none.red'))
+            same = (w.ds is ds and w.level is level and w.scene is scene and w.undo.count() == n_undo
+                    and ln.value == 'RenamedX' and bool(panel.pending) and panel.dirty
+                    and w.settings.value('language_pack') == pack)
+            items.append((same, f'Cancel ({route}): data, pack, level, Line and script stay ({ln.value!r})'))
+            # Discard: the Line goes back first, then the level is read again with the data
+            answer[:] = [QMessageBox.Discard]
+            if route == 'data':
+                w._ask_data_path = lambda: str(W.data)
+                try:
+                    w.choose_data()
+                finally:
+                    w._ask_data_path = saved_ask
+            else:
+                w._apply_language_pack(pack or None)
+            from zaxeditor.dialogue import dialog_fields
+            renamed = [x.value for _p, _n, _sc, x in dialog_fields(w.level) if x.value == 'RenamedX']
+            items.append((w.level is not level and not panel.pending and ln.value == old and not renamed,
+                          f'Discard ({route}): the Line set back ({ln.value!r}), the level read again'))
+            panel.dirty = False
+            panel.pending = {}
+            w.undo.clear()
+        # (2) a field outside Latin-1, then the level is read again: a message, nothing else changes
+        W.load(lv1)
+        from zaxeditor.props import EditCommand
+        part = next(p for p in w.level.parts if p.node.item('Position X') is not None)
+        entry = part.node.item('Position X')
+        keep_value = entry.value
+        w.undo.push(EditCommand(part, entry, keep_value, w._part_changed))      # one undo step: the level is unsaved
+        entry.value = 'Ω'                                    # a field outside Latin-1 (as the review's scenario)
+        level, scene, n_undo, n_msgs = w.level, w.scene, w.undo.count(), len(W.msgs)
+        try:
+            w._reopen_level()
+            ok, err = True, ''
+        except Exception as e:      # noqa: BLE001
+            ok, err = False, f'{type(e).__name__}: {e}'
+        said = W.msgs[n_msgs:]
+        items.append((ok and w.level is level and w.scene is scene and w.undo.count() == n_undo
+                      and not w.undo.isClean() and len(said) == 1 and 'Latin-1' in said[0][2],
+                      f'not Latin-1: a message, level/view/undo stay {err} {[m[2][:60] for m in said]}'))
+        entry.value = keep_value
+        w.undo.clear()
+        # (3) the .way: written / cannot be written (its older one deleted) / cannot be deleted either
+        W.load('Levels/Cave1.zax' if W.ds.exists('Levels/Cave1.zax') else lv1)
+        w.write_way_action.setChecked(True)
+        exact = w._check_context().way_map(w.level).exact
+        out = tmp / 'out' / 'Levels' / 'RV16' / 'Way.zax'
+        out.parent.mkdir(parents=True, exist_ok=True)
+        way = out.with_suffix('.way')
+        n_msgs = len(W.msgs)
+        written = w._write(out)
+        items.append((written and exact and way.is_file(), f'.way written next to the level (exact {exact})'))
+        real = appmod.safepath
+
+        class Failing:
+            def __getattr__(self, k):
+                return getattr(real, k)
+
+            @staticmethod
+            def atomic_write(path, data):
+                if Path(path).suffix == '.way':
+                    raise PermissionError(13, 'locked by the running game', str(path))
+                return real.atomic_write(path, data)
+
+        appmod.safepath = Failing()
+        try:
+            way.write_bytes(b'stale')
+            n_msgs = len(W.msgs)
+            written = w._write(out)
+            said = ' '.join(m[2] for m in W.msgs[n_msgs:])
+            items.append((written and out.is_file() and not way.exists() and 'was deleted' in said,
+                          f'.way not writable: the older one deleted and said ({said[-160:]!r})'))
+        finally:
+            appmod.safepath = real
+        way.unlink(missing_ok=True)
+        way.mkdir()                                     # neither replaceable nor deletable: a folder of that name
+        (way / 'inside').write_bytes(b'')
+        n_msgs = len(W.msgs)
+        written = w._write(out)
+        said = ' '.join(m[2] for m in W.msgs[n_msgs:])
+        items.append((written and way.is_dir() and 'could not be deleted either' in said and 'stays' in said,
+                      f'.way neither written nor deleted: said so ({said[-160:]!r})'))
+        shutil.rmtree(way)
+        w.write_way_action.setChecked(False)
+        way.write_bytes(b'stale')
+        w._write(out)
+        items.append((not way.exists(), 'Write the way point map off: an older .way deleted (as before)'))
+        # (7) a line end in a value: refused before an undo command is pushed
+        part = next(p for p in w.level.parts if p.node.item('Name') is not None)
+        entry = part.node.item('Name')
+        before, n_undo, n_msgs = entry.value, w.undo.count(), len(W.msgs)
+        w._edit(part, entry, 'two\nlines')
+        items.append((entry.value == before and w.undo.count() == n_undo and len(W.msgs) == n_msgs + 1,
+                      'a line break typed into a field: a message, no undo step'))
+        try:
+            NodeFieldsCommand(part, [('Model', 'a\r\nInjected=1')], lambda _p: None, 'x')
+            refused = False
+        except ValueError:
+            refused = True
+        items.append((refused and part.node.item('Injected') is None, 'NodeFieldsCommand refuses a line end first'))
+        from zaxeditor import edittools
+        saved_rbm = edittools.replace_by_model
+
+        def raising(*_a, **_k):
+            raise ValueError('line end')
+        edittools.replace_by_model = raising
+        try:
+            W.select([part])
+            w.models.current_model = lambda: next(iter(w.catalog.models))
+            n_msgs = len(W.msgs)
+            try:
+                r = w.replace_by_model()
+            except ValueError as e:
+                r = f'raised {e}'
+        finally:
+            edittools.replace_by_model = saved_rbm
+            del w.models.current_model
+        items.append((r is False and w.undo.count() == n_undo and len(W.msgs) == n_msgs + 1,
+                      'Replace by a model: a ValueError becomes a message, nothing pushed'))
+        w.undo.clear()
+    finally:
+        msgbox.ask_save = ask
+    checks('Review 6: data change Cancel, not Latin-1, .way write errors, line ends (RV-16)', items)
 
 
 def main():

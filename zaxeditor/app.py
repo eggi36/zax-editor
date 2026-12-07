@@ -885,15 +885,40 @@ class MainWindow(ToolsMixin, QMainWindow):
         self._reopen_level()
         return True
 
+    def _settle_before_data_change(self) -> bool:
+        """Before other game data or another language pack: the open level is read again from its text afterwards, so
+        label renames of the unsaved dialogue script are asked about now, while Discard can still set the level's Line
+        fields back. Cancel leaves the game data, the language pack, the level and the script as they were (review 6,
+        1). False = cancelled."""
+        if self.level is None or self.dialogue_panel.settle_renames():
+            return True
+        self.statusBar().showMessage(translate('app', 'Cancelled: the game data and the language pack stay as they '
+                                                      'were.'), 6000)
+        return False
+
     def _reopen_level(self) -> None:
         """After other game data or another language pack: the open level is shown again from its current text, so
         its map, settings and ground panel use the new data (review 5, P65-7). Its undo history ends there; changes
         not saved stay marked as such."""
         if self.level is None or self.source is None:
             return
-        self.dialogue_panel.settle_renames()    # the level is parsed anew: pending renames would point to old nodes
+        if not self.dialogue_panel.settle_renames():
+            # the callers ask before the data changes (_settle_before_data_change); a rename still pending here would
+            # point to the old nodes after the new parse, so the level is not read again (review 6, 1)
+            msgbox.warning(self, APP, translate('app', 'The open level stays drawn with the former game data: the '
+                                                       'dialogue script’s label renames are still unsaved. Save the '
+                                                       'level and open it again to see it with the new data.'))
+            return
+        try:
+            data = self.level.to_bytes()
+        except UnicodeEncodeError as e:    # as _write: a field outside Latin-1; level, view and undo stay (review 6, 2)
+            msgbox.warning(self, APP, translate('app', 'The open level stays drawn with the former game data: it has '
+                                                       'characters outside Latin-1 ({error}) and cannot be read again '
+                                                       'or saved. Correct that field, save the level and open it '
+                                                       'again to see it with the new data.').format(error=e))
+            return
         dirty, start = not self.undo.isClean(), self.start_level
-        if self.load(self.level.to_bytes(), self.source):
+        if self.load(data, self.source):
             self.start_level = start
             if dirty:
                 self.undo.resetClean()
@@ -1082,6 +1107,8 @@ class MainWindow(ToolsMixin, QMainWindow):
         self._apply_language_pack(None)
 
     def _apply_language_pack(self, path: str | None) -> None:
+        if self.ds is not None and not self._settle_before_data_change():
+            return
         self.settings.setValue('language_pack', path or '')
         self.no_pack_action.setEnabled(bool(path))
         if self.ds is not None:
@@ -1093,7 +1120,7 @@ class MainWindow(ToolsMixin, QMainWindow):
 
     def choose_data(self) -> None:
         path = self._ask_data_path()
-        if path:
+        if path and self._settle_before_data_change():
             self._set_data(path)
 
     def output_dir(self) -> Path | None:
@@ -1611,14 +1638,42 @@ class MainWindow(ToolsMixin, QMainWindow):
                 QApplication.restoreOverrideCursor()
             if res is not None and res.exact:
                 from zaxtools import way as waylib
-                safepath.atomic_write(out, waylib.dumps(res.way))
-                return True
+                try:
+                    safepath.atomic_write(out, waylib.dumps(res.way))
+                    return True
+                except Exception as e:  # noqa: BLE001 - a .way the running game holds open, a read-only folder (review 6, 3)
+                    self._save_errors.append(self._way_dropped(out, translate(
+                        'app', 'The way point map could not be written ({error})').format(
+                        error=f'{type(e).__name__}: {e}')))
+                    return False
             if res is not None:
                 self.statusBar().showMessage(translate('app', 'No .way written: without Zax.exe the way points are '
                                                               'only approximate.'), 6000)
         if not self._inside_data(out):
-            out.unlink(missing_ok=True)
+            try:
+                out.unlink(missing_ok=True)
+            except OSError as e:
+                self._save_errors.append(translate('app', 'An older “{file}” could not be deleted ({error}): it stays '
+                                                          'next to the level and does not fit it (the game uses it '
+                                                          'instead of building the way points anew).').format(
+                    file=out.name, error=f'{type(e).__name__}: {e}'))
         return False
+
+    def _way_dropped(self, out: Path, why: str) -> str:
+        """The note after a .way that could not be written: an older one there is deleted (the game builds the way
+        points anew), or the note says that it stays and does not fit the level."""
+        try:
+            had = out.exists() or out.is_symlink()
+            out.unlink(missing_ok=True)
+        except OSError as e:
+            return translate('app', '{why}; an older “{file}” could not be deleted either ({error}): it stays next to '
+                                    'the level and does not fit it (the game uses it instead of building the way '
+                                    'points anew).').format(why=why, file=out.name, error=f'{type(e).__name__}: {e}')
+        if had:
+            return translate('app', '{why}; the older “{file}” there was deleted (the game builds the way points anew '
+                                    'when loading).').format(why=why, file=out.name)
+        return translate('app', '{why}; no .way lies next to the level (the game builds the way points when '
+                                'loading).').format(why=why)
 
     def _companion_root(self, target: Path, rel: str | None = None) -> tuple[Path | None, str | None]:
         """The folder that stands for DATA for the files that belong to the saved level besides its .way (mini map,
@@ -1940,6 +1995,9 @@ class MainWindow(ToolsMixin, QMainWindow):
         except UnicodeEncodeError:
             msgbox.warning(self, APP, translate('app', 'Only characters from Latin-1 are allowed.'))
             return
+        if '\r' in new or '\n' in new:    # would write further lines into the file, as tf.Node.set refuses (review 6, 7)
+            msgbox.warning(self, APP, translate('app', 'A value cannot contain a line break.'))
+            return
         if entry.key == 'Name' and entry is part.node.item('Name') and self.scene.root_of(part) is None:
             self.rename(part, new)          # a child object's name: a plain edit (the links only know parts)
             return
@@ -2036,9 +2094,14 @@ class MainWindow(ToolsMixin, QMainWindow):
             return
         values = [(e.key if e is not None else k, v) for (e, v), k in
                   zip(childlist.model_edits(self.catalog, child, dlg.model()), ('Model', 'Cur Sequence'))]
-        self.undo.push(NodeFieldsCommand(child, values, self._part_changed,
-                                         translate('app', 'Replace model of {name}').format(
-                                             name=(child.model or '').rsplit('/', 1)[-1])))
+        try:        # tf.Node.set's rule checked before the command is pushed: never half done on the stack (review 6, 7)
+            cmd = NodeFieldsCommand(child, values, self._part_changed,
+                                    translate('app', 'Replace model of {name}').format(
+                                        name=(child.model or '').rsplit('/', 1)[-1]))
+        except ValueError as e:
+            msgbox.warning(self, APP, translate('app', 'The model was not replaced: {error}').format(error=e))
+            return
+        self.undo.push(cmd)
 
     def remove_children(self, kids: list[LevelPart]) -> None:
         by_parent: dict[int, tuple[LevelPart, list]] = {}
@@ -2263,13 +2326,13 @@ class MainWindow(ToolsMixin, QMainWindow):
             (map_name + name).encode('latin-1')
             node = self.catalog.make_node(transition.TRIGGER_MODEL)
             transition.make_exit(node, map_name, loc, dlg.return_to_map())
+            node.set('Name', name)          # ValueError for a line end (tf.Node.set, review 6, 7)
         except UnicodeEncodeError:
             msgbox.warning(self, APP, translate('app', 'Only characters from Latin-1 are allowed.'))
             return
         except ValueError as e:
             msgbox.warning(self, APP, translate('app', 'Exit not created: {error}').format(error=e))
             return
-        node.set('Name', name)
         self._insert_copies([node], LevelPart(node).position or (0, 0), self._view_center(),
                             translate('app', 'Insert transition'), exact=True)
         self.statusBar().showMessage(translate('app', 'Exit to “{map}”, start point “{location}” created in the centre '
@@ -2300,7 +2363,11 @@ class MainWindow(ToolsMixin, QMainWindow):
                 model=transition.SPAWN_MODEL), 6000)
             return
         node = self.catalog.make_node(transition.SPAWN_MODEL)
-        node.set('Name', name)
+        try:
+            node.set('Name', name)          # ValueError for a line end (tf.Node.set, review 6, 7)
+        except ValueError as e:
+            msgbox.warning(self, APP, translate('app', 'Start point not created: {error}').format(error=e))
+            return
         self._insert_copies([node], LevelPart(node).position or (0, 0), self._view_center(),
                             translate('app', 'Insert start point'), exact=True)
 

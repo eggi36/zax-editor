@@ -45,6 +45,26 @@ from .tgaground import GroundAssets
 from .viewerbrowser import ItemBrowser, to_qimage
 
 APP = 'Zax-Editor'                  # the editor's settings (game data, Zax.exe, language pack)
+
+
+def image_format(target: Path) -> tuple[Path, str]:
+    """The file and PIL format of an image export: the format the extension names when PIL can write it (``.bmp``,
+    ``.tif``, ``.jpg`` …), else the name with ".png" appended and PNG (review 6, 5)."""
+    from PIL import Image
+    fmt = Image.registered_extensions().get(target.suffix.lower())
+    if fmt is not None and fmt in Image.SAVE:
+        return target, fmt
+    return target.with_name(target.name + '.png'), 'PNG'
+
+
+def encode_image(img, fmt: str) -> bytes:
+    """``img`` (PIL) encoded as ``fmt``; OSError/ValueError/KeyError when the format cannot hold it."""
+    import io
+    buf = io.BytesIO()
+    img.save(buf, format=fmt)
+    return buf.getvalue()
+
+
 LAYOUT_VERSION = 1
 TICK_MS = 15
 ZOOMS = (0.25, 0.5, 1, 1.5, 2, 3, 4, 6, 8, 12, 16, 24, 32)
@@ -1233,13 +1253,25 @@ class ViewerWindow(QMainWindow):
         self.statusBar().showMessage(translate('viewer', 'Written: {path}').format(path=path), 6000)
 
     def _write(self, target: Path, data) -> None:
-        """Write an export (bytes, or a PIL image encoded as PNG first) atomically: a full disk or a read-only folder
-        never leaves a half-written file in place of an existing one, and the error is shown."""
+        """Write an export (bytes, or a PIL image encoded first) atomically: a full disk or a read-only folder never
+        leaves a half-written file in place of an existing one, and the error is shown. An image is written in the
+        format its extension names (``image_format``); without an extension PIL can write, ".png" is appended (review
+        6, 5: never PNG bytes under another extension)."""
         if not isinstance(data, (bytes, bytearray)):
-            import io
-            buf = io.BytesIO()
-            data.save(buf, format='PNG')
-            data = buf.getvalue()
+            chosen = target
+            target, fmt = image_format(chosen)
+            if target != chosen and target.exists():        # the file dialog asked about the name without ".png"
+                Q = msgbox.QMessageBox
+                if msgbox.question(self, APP, translate('viewer', '“{name}” already exists. Replace it?').format(
+                        name=target.name), Q.Yes | Q.No, Q.No) != Q.Yes:
+                    return
+            try:
+                data = encode_image(data, fmt)
+            except (OSError, ValueError, KeyError) as e:     # e.g. a picture with transparency as JPEG
+                msgbox.warning(self, APP, translate('viewer', 'Not written: {path}\n\nThe picture cannot be written '
+                                                              'as {format} ({error}). Choose the extension .png.').format(
+                    path=target, format=fmt, error=e))
+                return
         try:
             safepath.atomic_write(target, data)
         except OSError as e:

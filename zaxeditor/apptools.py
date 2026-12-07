@@ -453,7 +453,11 @@ class ToolsMixin:
             self.statusBar().showMessage(translate('apptools', 'Select the objects to replace first (objects with a '
                                                                'model)'), 4000)
             return False
-        done = [(p, edittools.replace_by_model(self.catalog, p, model)) for p in parts]
+        try:        # tf.Node.set refuses a line end in a value (review 6, 7): nothing replaced, nothing pushed
+            done = [(p, edittools.replace_by_model(self.catalog, p, model)) for p in parts]
+        except ValueError as e:
+            msgbox.warning(self, self.windowTitle(), translate('apptools', 'Nothing replaced: {error}').format(error=e))
+            return False
         done = [(p, r) for p, r in done if r is not None]
         if not done:
             return False

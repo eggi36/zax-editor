@@ -95,6 +95,11 @@ class NodeFieldsCommand(QUndoCommand):
     the old values and removes the appended lines. ``on_change(part)`` updates the view."""
 
     def __init__(self, part: LevelPart, values: list[tuple[str, str]], on_change, text: str):
+        """ValueError (``Node.set``'s rule: a line end in a key or a value, a "=" in a key) here, before the command is
+        pushed, never half done in ``redo`` (review 6, 7)."""
+        scratch = tf.Node('Check', 'Check')
+        for k, v in values:
+            scratch.set(k, v)
         super().__init__(text)
         self.part, self.values, self.on_change = part, values, on_change
         self.lines = list(part.node.children)

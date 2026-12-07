@@ -171,6 +171,10 @@ class LevelSettingsPanel(PropertyPanel):
             msgbox.warning(self, translate('levelsettings', 'Level settings'),
                            translate('levelsettings', 'Only characters from Latin-1 are allowed.'))
             return
+        if '\r' in new or '\n' in new:    # further lines in the file (tf.Node.set's rule, review 6, 7)
+            msgbox.warning(self, translate('levelsettings', 'Level settings'),
+                           translate('levelsettings', 'A value cannot contain a line break.'))
+            return
         self._push(EditCommand(part, entry, new, self._changed))
 
     def _music_menu(self) -> None:
