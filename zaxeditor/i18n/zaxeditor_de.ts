@@ -731,6 +731,11 @@ Bitte den Ordner „Data“ oder die Data.dat des Spiels wählen.</translation>
     </message>
     <message>
         <location filename="../../zaxeditor/app.py"/>
+        <source>The game data and the language pack stay as they were: the open level has characters outside Latin-1 ({error}) and could not be read again with the new data. Correct that field first.</source>
+        <translation>Spieldaten und Sprachpaket bleiben wie bisher: Das geöffnete Level enthält Zeichen außerhalb von Latin-1 ({error}) und könnte mit den neuen Daten nicht neu gelesen werden. Bitte zuerst das Feld korrigieren.</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/app.py"/>
         <source>Cancelled: the game data and the language pack stay as they were.</source>
         <translation>Abgebrochen: Spieldaten und Sprachpaket bleiben wie bisher.</translation>
     </message>
@@ -1156,8 +1161,8 @@ Die Datei wird trotzdem gespeichert.</numerusform>
     </message>
     <message>
         <location filename="../../zaxeditor/app.py"/>
-        <source>The way point map could not be built ({error}); an older “{file}” there is deleted.</source>
-        <translation>Die Wegpunktkarte konnte nicht berechnet werden ({error}); eine ältere „{file}“ dort wird gelöscht.</translation>
+        <source>The way point map could not be built ({error}); an older “{file}” there is deleted ({fallback}).</source>
+        <translation>Die Wegpunktkarte konnte nicht berechnet werden ({error}); eine ältere „{file}“ dort wird gelöscht ({fallback}).</translation>
     </message>
     <message>
         <location filename="../../zaxeditor/app.py"/>
@@ -1171,23 +1176,48 @@ Die Datei wird trotzdem gespeichert.</numerusform>
     </message>
     <message>
         <location filename="../../zaxeditor/app.py"/>
-        <source>An older “{file}” could not be deleted ({error}): it stays next to the level and does not fit it (the game uses it instead of building the way points anew).</source>
-        <translation>Eine ältere „{file}“ konnte nicht gelöscht werden ({error}): Sie bleibt neben dem Level liegen und passt nicht zu ihm (das Spiel verwendet sie, statt die Wegpunkte neu zu bauen).</translation>
+        <source>An older “{file}” could not be deleted ({error}): it stays next to the level and does not fit it (the game uses it).</source>
+        <translation>Eine ältere „{file}“ konnte nicht gelöscht werden ({error}): Sie bleibt neben dem Level liegen und passt nicht zu ihm (das Spiel verwendet sie).</translation>
     </message>
     <message>
         <location filename="../../zaxeditor/app.py"/>
-        <source>{why}; an older “{file}” could not be deleted either ({error}): it stays next to the level and does not fit it (the game uses it instead of building the way points anew).</source>
-        <translation>{why}; eine ältere „{file}“ konnte auch nicht gelöscht werden ({error}): Sie bleibt neben dem Level liegen und passt nicht zu ihm (das Spiel verwendet sie, statt die Wegpunkte neu zu bauen).</translation>
+        <source>The former “{file}” was put back: it fits the level that stays there.</source>
+        <translation>Die bisherige „{file}“ wurde wiederhergestellt: Sie passt zu dem Level, das dort bleibt.</translation>
     </message>
     <message>
         <location filename="../../zaxeditor/app.py"/>
-        <source>{why}; the older “{file}” there was deleted (the game builds the way points anew when loading).</source>
-        <translation>{why}; die ältere „{file}“ dort wurde gelöscht (das Spiel baut die Wegpunkte beim Laden neu).</translation>
+        <source>The new “{file}” was removed again: it would not fit the level that stays there.</source>
+        <translation>Die neue „{file}“ wurde wieder entfernt: Sie würde nicht zu dem Level passen, das dort bleibt.</translation>
     </message>
     <message>
         <location filename="../../zaxeditor/app.py"/>
-        <source>{why}; no .way lies next to the level (the game builds the way points when loading).</source>
-        <translation>{why}; neben dem Level liegt keine .way (das Spiel baut die Wegpunkte beim Laden).</translation>
+        <source>“{file}” could not be put back as it was ({error}): it does not fit the level that stays there.</source>
+        <translation>„{file}“ konnte nicht wiederhergestellt werden ({error}): Sie passt nicht zu dem Level, das dort bleibt.</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/app.py"/>
+        <source>the game uses the original level’s way points from the game data, which may not fit the changed level</source>
+        <translation>das Spiel verwendet die Wegpunkte des Original-Levels aus den Spieldaten, die zum geänderten Level womöglich nicht passen</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/app.py"/>
+        <source>the game builds the way points when loading</source>
+        <translation>das Spiel baut die Wegpunkte beim Laden</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/app.py"/>
+        <source>{why}; an older “{file}” could not be deleted either ({error}): it stays next to the level and does not fit it (the game uses it).</source>
+        <translation>{why}; eine ältere „{file}“ konnte auch nicht gelöscht werden ({error}): Sie bleibt neben dem Level liegen und passt nicht zu ihm (das Spiel verwendet sie).</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/app.py"/>
+        <source>{why}; the older “{file}” there was deleted ({fallback}).</source>
+        <translation>{why}; die ältere „{file}“ dort wurde gelöscht ({fallback}).</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/app.py"/>
+        <source>{why}; no .way lies next to the level ({fallback}).</source>
+        <translation>{why}; neben dem Level liegt keine .way ({fallback}).</translation>
     </message>
     <message>
         <location filename="../../zaxeditor/app.py"/>
@@ -14003,6 +14033,11 @@ never – verfällt (wie CExpireMapAction)</translation>
     </message>
     <message>
         <location filename="../../zaxeditor/viewer.py"/>
+        <source>Not written: {path}</source>
+        <translation>Nicht geschrieben: {path}</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/viewer.py"/>
         <source>Written: {path}</source>
         <translation>Geschrieben: {path}</translation>
     </message>
@@ -14010,6 +14045,11 @@ never – verfällt (wie CExpireMapAction)</translation>
         <location filename="../../zaxeditor/viewer.py"/>
         <source>“{name}” already exists. Replace it?</source>
         <translation>„{name}“ gibt es schon. Ersetzen?</translation>
+    </message>
+    <message>
+        <location filename="../../zaxeditor/viewer.py"/>
+        <source>{format} may change the picture (its size, its colours or its transparency). Write “{name}” all the same? (.png keeps it as it is.)</source>
+        <translation>{format} kann das Bild verändern (Größe, Farben oder Transparenz). „{name}“ trotzdem schreiben? (.png lässt es, wie es ist.)</translation>
     </message>
     <message>
         <location filename="../../zaxeditor/viewer.py"/>

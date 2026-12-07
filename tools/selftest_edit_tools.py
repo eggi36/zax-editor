@@ -1060,6 +1060,19 @@ def test_review6(W, tmp: Path):
         items.append((ok and w.level is level and w.scene is scene and w.undo.count() == n_undo
                       and not w.undo.isClean() and len(said) == 1 and 'Latin-1' in said[0][2],
                       f'not Latin-1: a message, level/view/undo stay {err} {[m[2][:60] for m in said]}'))
+        # (A of the RV-16 review) the same level: a data or pack change is refused before anything switches
+        ds, pack, n_msgs = w.ds, w.settings.value('language_pack'), len(W.msgs)
+        w._apply_language_pack(str(tmp / 'none.red'))
+        saved_ask = w._ask_data_path
+        w._ask_data_path = lambda: str(W.data)
+        try:
+            w.choose_data()
+        finally:
+            w._ask_data_path = saved_ask
+        said = W.msgs[n_msgs:]
+        items.append((w.ds is ds and w.settings.value('language_pack') == pack and w.level is level
+                      and w.scene is scene and len(said) == 2 and all('Latin-1' in m[2] for m in said),
+                      f'not Latin-1: pack and data change refused before switching {[m[2][:50] for m in said]}'))
         entry.value = keep_value
         w.undo.clear()
         # (3) the .way: written / cannot be written (its older one deleted) / cannot be deleted either
@@ -1107,6 +1120,61 @@ def test_review6(W, tmp: Path):
         way.write_bytes(b'stale')
         w._write(out)
         items.append((not way.exists(), 'Write the way point map off: an older .way deleted (as before)'))
+        # (B, C of the RV-16 review) saving into the port's game copy: the original level's .way named; the level
+        # itself not writable: the .way as it was before, and the message says so
+        w.write_way_action.setChecked(True)
+        copy = tmp / 'portcopy'
+        copy.mkdir(exist_ok=True)
+        (copy / 'Zax-Data.bin').write_bytes(b'')
+        (copy / 'DATA.dat').write_bytes(b'')
+        rel = w.source[1]
+        port_out = copy / 'Data' / rel
+        port_out.parent.mkdir(parents=True, exist_ok=True)
+        port_way = port_out.with_suffix('.way')
+        orig_way = W.ds.exists(str(Path(rel).with_suffix('.way')))
+
+        def failing(suffix):
+            class F:
+                def __getattr__(self, k):
+                    return getattr(real, k)
+
+                @staticmethod
+                def atomic_write(path, data):
+                    if Path(path).suffix == suffix:
+                        raise PermissionError(13, 'locked', str(path))
+                    return real.atomic_write(path, data)
+            return F()
+        appmod.safepath = failing('.way')
+        try:
+            port_way.write_bytes(b'stale')
+            n_msgs = len(W.msgs)
+            w._write(port_out)
+            said = ' '.join(m[2] for m in W.msgs[n_msgs:])
+            items.append((orig_way and not port_way.exists() and 'original level’s way points' in said
+                          and 'File → Settings' not in said and 'builds the way points' not in said,
+                          f'port, original level, .way not writable: the original .way named, no settings advice '
+                          f'({said[-200:]!r})'))
+        finally:
+            appmod.safepath = real
+        appmod.safepath = failing('.zax')
+        try:
+            port_out.write_bytes(b'former level')
+            port_way.write_bytes(b'former way')
+            n_msgs = len(W.msgs)
+            r = w._write(port_out)
+            said = ' '.join(m[2] for m in W.msgs[n_msgs:])
+            items.append((r is False and port_way.read_bytes() == b'former way' and port_out.read_bytes() == b'former '
+                          b'level' and 'Cannot be saved' in said and 'put back' in said,
+                          f'port, level not writable: the former .way put back and said ({said[-160:]!r})'))
+            port_way.unlink()
+            n_msgs = len(W.msgs)
+            r = w._write(port_out)
+            said = ' '.join(m[2] for m in W.msgs[n_msgs:])
+            items.append((r is False and not port_way.exists() and 'removed again' in said,
+                          f'port, level not writable, no former .way: the new one removed and said ({said[-160:]!r})'))
+        finally:
+            appmod.safepath = real
+        w.write_way_action.setChecked(False)
         # (7) a line end in a value: refused before an undo command is pushed
         part = next(p for p in w.level.parts if p.node.item('Name') is not None)
         entry = part.node.item('Name')

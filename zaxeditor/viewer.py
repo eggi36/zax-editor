@@ -47,6 +47,19 @@ from .viewerbrowser import ItemBrowser, to_qimage
 APP = 'Zax-Editor'                  # the editor's settings (game data, Zax.exe, language pack)
 
 
+# Formats that keep an export as it is (size, colours, alpha); PIL's others may resize (ICO, ICNS), reduce the colours
+# (GIF, palettes), compress with losses (JPEG, WebP) or drop the transparency (BMP, PIL 11): asked about first (RV-16
+# review D)
+LOSSLESS = ('PNG', 'TIFF', 'TGA')
+
+
+def keeps_picture(img, fmt: str) -> bool:
+    """Does ``fmt`` keep ``img`` pixel for pixel? BMP only without transparency (PIL writes it without alpha)."""
+    if fmt in LOSSLESS:
+        return True
+    return fmt == 'BMP' and (img.mode == 'RGB' or (img.mode == 'RGBA' and img.getchannel('A').getextrema() == (255, 255)))
+
+
 def image_format(target: Path) -> tuple[Path, str]:
     """The file and PIL format of an image export: the format the extension names when PIL can write it (``.bmp``,
     ``.tif``, ``.jpg`` …), else the name with ".png" appended and PNG (review 6, 5)."""
@@ -1249,6 +1262,9 @@ class ViewerWindow(QMainWindow):
             return False
         return True
 
+    def _not_written(self, path: Path) -> None:
+        self.statusBar().showMessage(translate('viewer', 'Not written: {path}').format(path=path), 6000)
+
     def _saved(self, path: Path) -> None:
         self.statusBar().showMessage(translate('viewer', 'Written: {path}').format(path=path), 6000)
 
@@ -1260,11 +1276,18 @@ class ViewerWindow(QMainWindow):
         if not isinstance(data, (bytes, bytearray)):
             chosen = target
             target, fmt = image_format(chosen)
+            Q = msgbox.QMessageBox
             if target != chosen and target.exists():        # the file dialog asked about the name without ".png"
-                Q = msgbox.QMessageBox
                 if msgbox.question(self, APP, translate('viewer', '“{name}” already exists. Replace it?').format(
                         name=target.name), Q.Yes | Q.No, Q.No) != Q.Yes:
+                    self._not_written(target)
                     return
+            if not keeps_picture(data, fmt) and msgbox.question(self, APP, translate(
+                    'viewer', '{format} may change the picture (its size, its colours or its transparency). Write '
+                              '“{name}” all the same? (.png keeps it as it is.)').format(format=fmt, name=target.name),
+                    Q.Yes | Q.No, Q.No) != Q.Yes:
+                self._not_written(target)
+                return
             try:
                 data = encode_image(data, fmt)
             except (OSError, ValueError, KeyError) as e:     # e.g. a picture with transparency as JPEG
